@@ -13,12 +13,18 @@ export async function GET() {
   };
 
   let database = "not_configured";
+  let schema = "unknown";
   if (env.supabaseUrl && env.supabaseServiceKey) {
     try {
-      const { error } = await admin().from("payment_links").select("id").limit(1);
-      database = error ? "error" : "connected";
+      const client = admin();
+      const linkCheck = await client.from("payment_links").select("id").limit(1);
+      const chainSchemaCheck = await client.from("transactions")
+        .select("source_chain_id,token_address,router_address,token_symbol").limit(1);
+      database = linkCheck.error ? "error" : "connected";
+      schema = chainSchemaCheck.error ? "migration_required" : "ready";
     } catch {
       database = "error";
+      schema = "unknown";
     }
   }
 
@@ -27,10 +33,11 @@ export async function GET() {
   const payoutImplemented = payoutProvider === "mock";
   const fxImplemented = fxProvider === "mock";
   const enabledChains = CROP_PAYMENT_CHAINS.filter((chain) => chain.enabled).map(({ id, name }) => ({ id, name }));
-  const ready = database === "connected" && env.phoneEncryptionKey && enabledChains.length > 0;
+  const ready = database === "connected" && schema === "ready" && env.phoneEncryptionKey && enabledChains.length > 0;
   return NextResponse.json({
     status: ready ? "ok" : "degraded",
     database,
+    schema,
     configuration: env,
     paymentNetworks: enabledChains,
     payoutProvider,
