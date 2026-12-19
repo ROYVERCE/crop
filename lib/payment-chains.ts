@@ -13,10 +13,17 @@ export type CropPaymentChain = {
   reason?: string;
 };
 
+export type ConfiguredCropPaymentChain = CropPaymentChain & {
+  tokenAddress: Address;
+  routerAddress: Address;
+};
+
 const address = (value?: string): Address | undefined =>
   value && isAddress(value) ? value : undefined;
 
-const definitions: CropPaymentChain[] = [
+type ChainDefinition = Omit<CropPaymentChain, "enabled" | "reason">;
+
+const rawDefinitions: ChainDefinition[] = [
   {
     id: 43113,
     name: "Avalanche Fuji",
@@ -29,7 +36,7 @@ const definitions: CropPaymentChain[] = [
   {
     id: 80002,
     name: "Polygon Amoy",
-    symbol: process.env.NEXT_PUBLIC_POLYGON_AMOY_TOKEN_SYMBOL || "TEST",
+    symbol: process.env.NEXT_PUBLIC_POLYGON_AMOY_TOKEN_SYMBOL || "tUSD",
     explorerUrl: "https://amoy.polygonscan.com",
     rpcUrl: process.env.NEXT_PUBLIC_POLYGON_AMOY_RPC || polygonAmoy.rpcUrls.default.http[0],
     tokenAddress: address(process.env.NEXT_PUBLIC_POLYGON_AMOY_TOKEN_ADDRESS),
@@ -38,24 +45,28 @@ const definitions: CropPaymentChain[] = [
   {
     id: 97,
     name: "BNB Smart Chain Testnet",
-    symbol: process.env.NEXT_PUBLIC_BNB_TESTNET_TOKEN_SYMBOL || "TEST",
+    symbol: process.env.NEXT_PUBLIC_BNB_TESTNET_TOKEN_SYMBOL || "tUSD",
     explorerUrl: "https://testnet.bscscan.com",
     rpcUrl: process.env.NEXT_PUBLIC_BNB_TESTNET_RPC || bscTestnet.rpcUrls.default.http[0],
     tokenAddress: address(process.env.NEXT_PUBLIC_BNB_TESTNET_TOKEN_ADDRESS),
     routerAddress: address(process.env.NEXT_PUBLIC_BNB_TESTNET_ROUTER_ADDRESS),
   },
-].map((chain) => ({
-  ...chain,
-  enabled: Boolean(chain.tokenAddress && chain.routerAddress && chain.rpcUrl),
-  reason: chain.tokenAddress && chain.routerAddress ? undefined : "A test token and CROP router must be deployed and configured first.",
-}));
+];
 
-export const CROP_PAYMENT_CHAINS = definitions;
-export function getPaymentChainConfig(chainId: number): CropPaymentChain {
-  const chain = definitions.find((item) => item.id === chainId);
+export const CROP_PAYMENT_CHAINS: CropPaymentChain[] = rawDefinitions.map((chain) => {
+  const enabled = Boolean(chain.tokenAddress && chain.routerAddress && chain.rpcUrl);
+  return {
+    ...chain,
+    enabled,
+    reason: enabled ? undefined : "A 6-decimal test token and CROP router must be deployed and configured first.",
+  };
+});
+
+export function getPaymentChainConfig(chainId: number): ConfiguredCropPaymentChain {
+  const chain = CROP_PAYMENT_CHAINS.find((item) => item.id === chainId);
   if (!chain) throw new Error("Unsupported payment network.");
   if (!chain.enabled || !chain.tokenAddress || !chain.routerAddress) {
-    throw new Error(`${chain.name} payments are not configured yet. Deploy its test token and CROP router first.`);
+    throw new Error(`${chain.name} payments are not configured yet. Deploy its 6-decimal token and CROP router first.`);
   }
-  return chain as CropPaymentChain & { tokenAddress: Address; routerAddress: Address };
+  return chain as ConfiguredCropPaymentChain;
 }
