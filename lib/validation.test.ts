@@ -19,6 +19,16 @@ describe("HaloPesa Tanzania destination", () => {
     expect(result.success).toBe(true);
   });
 
+  it("normalizes spaces and hyphens in phone numbers", () => {
+    const result = createLinkSchema.safeParse({
+      recipientName: "Test Recipient",
+      network: "halopesa_tz",
+      phone: "+255 712-345-678",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.phone).toBe("+255712345678");
+  });
+
   it("rejects a number with the wrong country prefix", () => {
     const result = createLinkSchema.safeParse({
       recipientName: "Test Recipient",
