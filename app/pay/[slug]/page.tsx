@@ -248,6 +248,7 @@ export default function Checkout({ params }: { params: Promise<{ slug: string }>
             <div className="flex justify-between gap-4 border-t border-line pt-4"><dt className="font-medium">Recipient receives (estimate)</dt><dd className="text-lg font-semibold text-signal">{quote ? `${fiat.toLocaleString()} ${link.currency}` : "—"}</dd></div>
           </dl>
           {quote?.isMock && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Demo exchange rate only. This is not a live market quote and must not be used for a real payout.</p>}
+          <p className="mt-4 rounded-xl bg-paper p-3 text-xs leading-5 text-muted">Network gas is paid separately by the sender. This mock quote does not include live payout-provider charges or a live FX spread.</p>
           {quoteError && <p role="alert" className="mt-3 text-sm text-bad">{quoteError}</p>}
         </div>
       </section>
