@@ -4,6 +4,7 @@ import { admin } from "@/lib/supabase/admin";
 import { createQuote } from "@/lib/fx";
 import { prepareSchema } from "@/lib/validation";
 import { getPaymentChainConfig } from "@/lib/payment-chains";
+import { inspectPaymentChain } from "@/lib/chain/health";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -14,6 +15,11 @@ export async function POST(req: Request) {
   const parsed = prepareSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   const input = parsed.data;
+
+  const chainHealth = await inspectPaymentChain(input.chainId);
+  if (chainHealth.status !== "ready") {
+    return NextResponse.json({ error: chainHealth.detail, networkStatus: chainHealth.status }, { status: 503 });
+  }
 
   let chain;
   try {
