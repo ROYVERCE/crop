@@ -81,7 +81,7 @@ export default function Checkout({ params }: { params: Promise<{ slug: string }>
     let active = true;
     setQuote(null);
     setQuoteError("");
-    fetch(`/api/quote?currency=${link.currency}`, { cache: "no-store" })
+    fetch(`/api/quote?currency=${link.currency}&chainId=${selectedChainId}`, { cache: "no-store" })
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || "Exchange rate is unavailable.");
@@ -89,7 +89,7 @@ export default function Checkout({ params }: { params: Promise<{ slug: string }>
       })
       .catch((e) => { if (active) setQuoteError(e.message || "Could not load the exchange rate."); });
     return () => { active = false; };
-  }, [link]);
+  }, [link, selectedChainId]);
 
   const amountNumber = Number(amount);
   const amountValid = /^\d+(\.\d{1,6})?$/.test(amount) && Number.isFinite(amountNumber) && amountNumber > 0 && amountNumber <= 10_000;
@@ -140,7 +140,7 @@ export default function Checkout({ params }: { params: Promise<{ slug: string }>
       const preparedResponse = await fetch("/api/payments/prepare", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slug, usdcAmount: amountNumber, chainId: selectedChainId, senderWallet: address }),
+        body: JSON.stringify({ slug, amount: amountNumber, chainId: selectedChainId, senderWallet: address }),
       });
       const prepared = await preparedResponse.json().catch(() => ({}));
       if (!preparedResponse.ok) throw new Error(prepared.error || "Could not prepare payment.");
