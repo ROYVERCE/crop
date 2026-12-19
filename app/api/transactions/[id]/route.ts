@@ -10,7 +10,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 
   try {
     const { data, error } = await admin().from("transactions")
-      .select("id,sender_wallet,usdc_amount,fee_amount,fx_rate,fiat_amount,currency,blockchain_tx_hash,source_chain_id,onchain_status,payout_status,created_at,payment_links(recipient_name,mobile_network,country),settlements(provider)")
+      .select("id,sender_wallet,usdc_amount,fee_amount,fx_rate,fiat_amount,currency,blockchain_tx_hash,source_chain_id,token_symbol,onchain_status,payout_status,created_at,payment_links(recipient_name,mobile_network,country),settlements(provider)")
       .eq("id", id).maybeSingle();
     if (error) return NextResponse.json({ error: "Receipt service unavailable." }, { status: 503 });
     return data
