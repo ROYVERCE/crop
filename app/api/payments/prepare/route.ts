@@ -22,7 +22,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 });
   }
 
-  const db = admin();
+  let db;
+  try {
+    db = admin();
+  } catch (error) {
+    console.error("CROP Supabase configuration error:", error);
+    return NextResponse.json({ error: "Backend database is not configured. Check the Supabase environment variables." }, { status: 503 });
+  }
   const { data: link, error: linkError } = await db.from("payment_links")
     .select("id,currency").eq("slug", input.slug).eq("status", "active").maybeSingle();
   if (linkError) return NextResponse.json({ error: "Payment service could not read the payment link." }, { status: 503 });
