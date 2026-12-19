@@ -25,7 +25,7 @@ export const createLinkSchema = z.object({
 
 export const prepareSchema = z.object({
   slug: z.string().regex(/^[a-z0-9]{10,32}$/),
-  usdcAmount: z.number().finite().positive().max(10_000),
+  amount: z.number().finite().positive().max(10_000),
   chainId: z.union([z.literal(43113), z.literal(80002), z.literal(97)]),
   senderWallet: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
 });
