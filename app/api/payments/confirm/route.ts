@@ -14,7 +14,13 @@ export async function POST(req: Request) {
   const parsed = confirmSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid confirmation request." }, { status: 400 });
 
-  const db = admin();
+  let db;
+  try {
+    db = admin();
+  } catch (error) {
+    console.error("CROP Supabase configuration error:", error);
+    return NextResponse.json({ error: "Backend database is not configured." }, { status: 503 });
+  }
   const paymentId = parsed.data.paymentId.toLowerCase();
   const txHash = parsed.data.txHash.toLowerCase();
 
@@ -85,7 +91,15 @@ export async function POST(req: Request) {
   }
 
   await audit("system", "payment_verified", "transaction", tx.id, { block: verified.blockNumber.toString(), chainId: verified.chainId });
-  const settlement = await runSettlement(tx.id);
+  let settlement;
+  try {
+    settlement = await runSettlement(tx.id);
+  } catch (error) {
+    console.error("CROP settlement worker failed after on-chain confirmation:", error);
+    await db.from("transactions").update({ payout_status: "needs_review" }).eq("id", tx.id);
+    await audit("system", "settlement_worker_crashed", "transaction", tx.id);
+    settlement = { status: "needs_review" as const };
+  }
   return NextResponse.json({
     transactionId: tx.id,
     onchainStatus: "confirmed",
