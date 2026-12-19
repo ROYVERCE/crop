@@ -177,7 +177,7 @@ The current NETWORKS enum has M-Pesa Tanzania, Airtel Money Tanzania, Mixx by Ya
 Candidate providers to diligence:
 
 - Stakaba: its public developer page describes a REST API, sandbox/live separation, idempotent disbursements and authoritative webhooks; it lists M-Pesa, Airtel Money, Mixx by Yas and HaloPesa for collections and links to disbursement docs.
-- MalipoPay: its public docs list Halotel among Tanzania payment channels and describe mobile-money/bank payouts. Its published price says disbursements cost TZS 2,500 or 2.5%, whichever is higher. That minimum may be too expensive for small remittances; negotiate and compare the actual merchant quote before choosing it.
+- MalipoPay: its developer docs list Halopesa/Halotel and describe mobile-money/bank payouts. Its API introduction describes a TZS 2,500 or 2.5% minimum formula, while its current public tariff page shows tiered mobile-money payout fees from TZS 500 to TZS 7,000. This pricing inconsistency must be resolved in a written merchant offer before using it for unit economics.
 
 Do not claim either provider is integrated or approved for CROP. Obtain written confirmation of outbound HaloPesa payouts, sandbox credentials, KYB requirements, settlement timing, fees, reversals, webhook signatures, rate limits and support SLA. Add one adapter per provider behind the existing PayoutProvider interface. Never send a payout twice after a timeout until status has been checked by provider reference/idempotency key.
 
