@@ -72,7 +72,7 @@ Set `NEXT_PUBLIC_USDC_ADDRESS` and `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS`.
 - RPC: https://rpc-amoy.polygon.technology
 - Explorer: https://amoy.polygonscan.com
 
-Deploy a six-decimal test token and CROP router. Set:
+Deploy the worthless six-decimal tUSD test token and CROP router. Set:
 - `NEXT_PUBLIC_POLYGON_AMOY_TOKEN_ADDRESS`
 - `NEXT_PUBLIC_POLYGON_AMOY_ROUTER_ADDRESS`
 
@@ -82,7 +82,7 @@ Deploy a six-decimal test token and CROP router. Set:
 - RPC: https://data-seed-prebsc-1-s1.bnbchain.org:8545
 - Explorer: https://testnet.bscscan.com
 
-Deploy a six-decimal test token and CROP router. Set:
+Deploy the worthless six-decimal tUSD test token and CROP router. Set:
 - `NEXT_PUBLIC_BNB_TESTNET_TOKEN_ADDRESS`
 - `NEXT_PUBLIC_BNB_TESTNET_ROUTER_ADDRESS`
 
@@ -105,10 +105,10 @@ Import a deployer into Foundry's encrypted keystore:
 cast wallet import deployer --interactive
 ```
 
-Deploy the cTZS test token on one of the supported EVM testnets:
+Deploy the worthless tUSD test token on Polygon Amoy or BNB testnet:
 
 ```bash
-forge script script/DeployCTZSTestToken.s.sol --rpc-url polygon_amoy --account deployer --broadcast
+forge script script/DeployTestUSDToken.s.sol --rpc-url polygon_amoy --account deployer --broadcast
 ```
 
 Deploy the CROP payment router against that test token:
