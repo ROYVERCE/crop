@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseUnits } from "viem";
 import { admin, audit } from "@/lib/supabase/admin";
 import { verifyPayment } from "@/lib/chain/verify";
 import { computeFiat, createQuote } from "@/lib/fx";
@@ -6,36 +7,88 @@ import { runSettlement } from "@/lib/settlement";
 import { confirmSchema } from "@/lib/validation";
 import { rateLimit } from "@/lib/rate-limit";
 
-/** The browser only claims a payment happened. We verify the receipt + event ourselves before anything else. */
+export const runtime = "nodejs";
+
 export async function POST(req: Request) {
-  if (!rateLimit(req, "confirm", 20)) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-  const p = confirmSchema.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  if (!rateLimit(req, "confirm", 20)) return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429 });
+  const parsed = confirmSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid confirmation request." }, { status: 400 });
+
   const db = admin();
-  const paymentId = p.data.paymentId.toLowerCase() as `0x${string}`;
+  const paymentId = parsed.data.paymentId.toLowerCase();
+  const txHash = parsed.data.txHash.toLowerCase();
 
-  const { data: tx } = await db.from("transactions").select("*, fx_quotes(exchange_rate, expires_at)").eq("payment_id_hash", paymentId).maybeSingle();
-  if (!tx) return NextResponse.json({ error: "Unknown payment" }, { status: 404 });
-  if (tx.onchain_status === "confirmed") return NextResponse.json({ transactionId: tx.id, duplicate: true }); // idempotent
+  const { data: tx, error: readError } = await db.from("transactions")
+    .select("*, fx_quotes(exchange_rate, expires_at)")
+    .eq("payment_id_hash", paymentId).maybeSingle();
+  if (readError) return NextResponse.json({ error: "Payment record could not be loaded." }, { status: 503 });
+  if (!tx) return NextResponse.json({ error: "Unknown payment intent." }, { status: 404 });
 
-  let v;
-  try { v = await verifyPayment({ txHash: p.data.txHash as `0x${string}`, paymentId }); }
-  catch (e) { await audit("system", "verify_failed", "transaction", tx.id, { message: (e as Error).message }); return NextResponse.json({ error: "Payment could not be verified on-chain" }, { status: 422 }); }
-
-  const gross = Number(v.grossAmount) / 1e6, net = Number(v.netAmount) / 1e6, fee = Number(v.feeAmount) / 1e6;
-  if (Math.abs(gross - Number(tx.usdc_amount)) > 1e-6) return NextResponse.json({ error: "Amount mismatch" }, { status: 422 });
-
-  // Quote expired after on-chain payment? Funds are already moved, so refresh the rate and log it.
-  let rate = Number(tx.fx_quotes.exchange_rate);
-  if (new Date(tx.fx_quotes.expires_at).getTime() <= Date.now()) {
-    rate = (await createQuote(tx.currency)).rate;
-    await audit("system", "quote_refreshed_after_expiry", "transaction", tx.id, { oldRate: tx.fx_quotes.exchange_rate, newRate: rate });
+  if (tx.onchain_status === "confirmed") {
+    if (tx.blockchain_tx_hash?.toLowerCase() !== txHash) {
+      return NextResponse.json({ error: "This payment intent has already been used by another transaction." }, { status: 409 });
+    }
+    return NextResponse.json({ transactionId: tx.id, duplicate: true, payoutStatus: tx.payout_status });
   }
-  const { error } = await db.from("transactions").update({
-    sender_wallet: v.sender, fee_amount: fee, fx_rate: rate, fiat_amount: computeFiat(net, rate),
-    blockchain_tx_hash: p.data.txHash.toLowerCase(), onchain_status: "confirmed" }).eq("id", tx.id).eq("onchain_status", "pending");
-  if (error) return NextResponse.json({ error: "Could not record payment" }, { status: 409 }); // e.g. tx hash already used
-  await audit("system", "payment_verified", "transaction", tx.id, { block: v.blockNumber.toString() });
-  await runSettlement(tx.id);
-  return NextResponse.json({ transactionId: tx.id });
+
+  if (!tx.sender_wallet || tx.sender_wallet === "pending" || !tx.token_address || !tx.router_address || !tx.source_chain_id) {
+    return NextResponse.json({ error: "Payment intent is missing its verified chain or wallet binding." }, { status: 409 });
+  }
+
+  let verified;
+  try {
+    verified = await verifyPayment({
+      txHash: txHash as `0x${string}`,
+      paymentId: paymentId as `0x${string}`,
+      chainId: Number(tx.source_chain_id),
+      expectedSender: tx.sender_wallet as `0x${string}`,
+      expectedToken: tx.token_address as `0x${string}`,
+      expectedRouter: tx.router_address as `0x${string}`,
+    });
+  } catch (e) {
+    const message = (e as Error).message;
+    await audit("system", "verify_failed", "transaction", tx.id, { message });
+    const pending = message.includes("waiting for network confirmations");
+    return NextResponse.json({ error: pending ? "Payment detected. Waiting for network confirmation; retry in a few seconds." : "Payment could not be verified: " + message, pending }, { status: pending ? 202 : 422 });
+  }
+
+  const grossExpected = parseUnits(String(tx.usdc_amount), 6);
+  if (verified.grossAmount !== grossExpected) {
+    await audit("system", "amount_mismatch", "transaction", tx.id);
+    return NextResponse.json({ error: "The on-chain amount does not match this payment intent." }, { status: 422 });
+  }
+
+  const savedQuote = Array.isArray(tx.fx_quotes) ? tx.fx_quotes[0] : tx.fx_quotes;
+  if (!savedQuote) return NextResponse.json({ error: "The payment has no saved FX quote. Contact support before retrying." }, { status: 409 });
+
+  let rate = Number(savedQuote.exchange_rate);
+  if (new Date(savedQuote.expires_at).getTime() <= Date.now()) {
+    try {
+      rate = (await createQuote(tx.currency)).rate;
+      await audit("system", "quote_refreshed_after_expiry", "transaction", tx.id, { oldRate: savedQuote.exchange_rate, newRate: rate });
+    } catch {
+      return NextResponse.json({ error: "Payment is verified, but the FX service is unavailable. Settlement is paused for safety." }, { status: 503 });
+    }
+  }
+
+  const { data: updated, error: updateError } = await db.from("transactions").update({
+    sender_wallet: verified.sender.toLowerCase(),
+    fee_amount: Number(verified.feeAmount) / 1e6,
+    fx_rate: rate,
+    fiat_amount: computeFiat(Number(verified.netAmount) / 1e6, rate),
+    blockchain_tx_hash: txHash,
+    onchain_status: "confirmed",
+  }).eq("id", tx.id).eq("onchain_status", "pending").is("blockchain_tx_hash", null).select("id").maybeSingle();
+
+  if (updateError || !updated) {
+    return NextResponse.json({ error: "Payment was already processed or could not be recorded. Check its receipt before retrying." }, { status: 409 });
+  }
+
+  await audit("system", "payment_verified", "transaction", tx.id, { block: verified.blockNumber.toString(), chainId: verified.chainId });
+  const settlement = await runSettlement(tx.id);
+  return NextResponse.json({
+    transactionId: tx.id,
+    onchainStatus: "confirmed",
+    payoutStatus: settlement && "status" in settlement ? settlement.status : "pending",
+  });
 }
