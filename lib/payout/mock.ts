@@ -7,7 +7,9 @@ const store = new Map<string, PayoutStatus>(); // dev-only in-memory state
 
 export class MockPayoutProvider implements PayoutProvider {
   readonly name = "mock";
-  getSupportedNetworks() { return ["mpesa_tz", "airtel_tz", "mixx_tz", "mpesa_ke"]; }
+  getSupportedNetworks() {
+    return ["mpesa_tz", "airtel_tz", "mixx_tz", "halopesa_tz", "mpesa_ke"];
+  }
 
   async createPayout(req: PayoutRequest): Promise<PayoutResult> {
     const ref = `mock_${req.idempotencyKey}`; // deterministic => idempotent
