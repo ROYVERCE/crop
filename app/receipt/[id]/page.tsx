@@ -6,7 +6,7 @@ import { NETWORKS, type NetworkId } from "@/lib/validation";
 type Tx = {
   id: string; sender_wallet: string; usdc_amount: number; fee_amount: number;
   fx_rate: number; fiat_amount: number; currency: string; blockchain_tx_hash: string;
-  source_chain_id: number; onchain_status: string; payout_status: string; created_at: string;
+  source_chain_id: number; token_symbol: string; onchain_status: string; payout_status: string; created_at: string;
   payment_links: { recipient_name: string; mobile_network: NetworkId };
   settlements: { provider: string } | null;
 };
@@ -80,9 +80,9 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
     ["Recipient", `${tx.payment_links.recipient_name} · ${rail}`],
     ["Sender wallet", tx.sender_wallet],
     ["Source network", networkName],
-    ["Digital asset sent", `${tx.usdc_amount} token units`],
-    ["CROP fee", `${tx.fee_amount} token units`],
-    ["Exchange rate", `1 token = ${tx.fx_rate} ${tx.currency}`],
+    ["Digital asset sent", `${tx.usdc_amount} ${tx.token_symbol}`],
+    ["CROP fee", `${tx.fee_amount} ${tx.token_symbol}`],
+    ["Exchange rate", `1 ${tx.token_symbol} = ${tx.fx_rate} ${tx.currency}`],
     ["Recipient amount", `${tx.fiat_amount} ${tx.currency}`],
     ["Blockchain status", tx.onchain_status],
     ["Created", new Date(tx.created_at).toLocaleString()],
