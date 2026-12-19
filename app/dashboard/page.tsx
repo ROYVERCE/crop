@@ -1,1 +1,80 @@
-export default function Dashboard() { return <p className="text-muted">Dashboard is the next build step.</p>; }
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+type Health = {
+  status: string;
+  database: string;
+  configuration: Record<string, boolean>;
+  paymentNetworks: { id: number; name: string }[];
+  payoutProvider: string;
+  payoutMode: string;
+  fxProvider: string;
+  fxMode: string;
+  note: string;
+};
+
+export default function Dashboard() {
+  const [health, setHealth] = useState<Health | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  async function refresh() {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/health", { cache: "no-store" });
+      const body = await response.json();
+      setHealth(body);
+      if (!response.ok && response.status !== 503) throw new Error("Could not read system status.");
+    } catch (e) {
+      setError((e as Error).message || "System status unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { refresh(); }, []);
+
+  const checks = health ? [
+    ["Database", health.database, health.database === "connected"],
+    ["FX provider", health.fxProvider, health.fxMode !== "development_rate_not_market_rate"],
+    ["Payout provider", health.payoutProvider, health.payoutMode !== "simulated_no_money_moves"],
+    ["WalletConnect ID", health.configuration.walletConnectProjectId ? "Configured" : "Missing", health.configuration.walletConnectProjectId],
+    ["Phone encryption key", health.configuration.phoneEncryptionKey ? "Configured" : "Missing", health.configuration.phoneEncryptionKey],
+  ] as [string, string, boolean][] : [];
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-signal">Operations preview</p><h1 className="mt-3 text-3xl font-semibold tracking-tight">CROP system status</h1><p className="mt-2 text-sm text-muted">A live configuration check for the connected backend and test networks.</p></div>
+        <button className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:bg-paper" onClick={refresh} disabled={loading}>{loading ? "Checking…" : "Refresh status"}</button>
+      </div>
+
+      {error && <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-bad">{error}</div>}
+      <section className="grid gap-4 sm:grid-cols-3">
+        <article className="surface p-5"><p className="text-xs text-muted">Overall backend</p><p className="mt-3 text-2xl font-semibold">{loading ? "Checking…" : health?.status === "ok" ? "Operational" : "Needs setup"}</p><p className="mt-2 text-xs text-muted">Based on configuration and database connectivity.</p></article>
+        <article className="surface p-5"><p className="text-xs text-muted">Payment networks</p><p className="mt-3 text-2xl font-semibold">{health?.paymentNetworks.length ?? "—"}</p><p className="mt-2 text-xs text-muted">Networks with token and router addresses configured.</p></article>
+        <article className="surface p-5"><p className="text-xs text-muted">Payout mode</p><p className="mt-3 text-2xl font-semibold">{health?.payoutProvider ?? "—"}</p><p className="mt-2 text-xs text-muted">{health?.payoutMode === "simulated_no_money_moves" ? "Simulated — no money moves" : "Provider configured; verify sandbox access."}</p></article>
+      </section>
+
+      <section className="surface p-5 sm:p-7">
+        <div className="flex items-center justify-between border-b border-line pb-4"><h2 className="font-semibold">Backend checks</h2><span className="text-xs text-muted">Never exposes secrets</span></div>
+        <div className="divide-y divide-line">
+          {checks.map(([label, value, ok]) => <div key={label} className="flex items-center justify-between gap-4 py-4"><span className="text-sm font-medium">{label}</span><span className={ok ? "text-xs font-medium text-signal" : "text-xs font-medium text-warn"}>{value}</span></div>)}
+        </div>
+      </section>
+
+      <section className="surface p-5 sm:p-7">
+        <h2 className="font-semibold">EVM network configuration</h2>
+        <div className="mt-3 divide-y divide-line">
+          {health?.paymentNetworks.map((chain) => <div key={chain.id} className="flex justify-between py-3 text-sm"><span>{chain.name}</span><span className="text-signal">Configured · {chain.id}</span></div>)}
+          {health && health.paymentNetworks.length === 0 && <p className="py-4 text-sm text-muted">No EVM payment network is configured. Add token and router addresses in Vercel environment variables.</p>}
+        </div>
+      </section>
+      <p className="max-w-3xl text-xs leading-5 text-muted">{health?.note || "Status checks are loading."} A configured payout provider is not proof of a working merchant account or successful payout. Confirm this with a provider sandbox transaction.</p>
+      <Link href="/create" className="btn">Create a test payment link</Link>
+    </div>
+  );
+}
