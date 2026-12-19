@@ -42,7 +42,7 @@ describe("HaloPesa Tanzania destination", () => {
 describe("chain-bound payment preparation", () => {
   const valid = {
     slug: "0123456789abcdef",
-    usdcAmount: 12.5,
+    amount: 12.5,
     chainId: 43113,
     senderWallet: "0x1111111111111111111111111111111111111111",
   };
