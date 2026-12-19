@@ -22,13 +22,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ provide
   if (lookupError) return NextResponse.json({ error: "Could not look up payout reference." }, { status: 503 });
   if (!settlement) return NextResponse.json({ error: "Unknown payout reference. Retry delivery later." }, { status: 404 });
 
-  const { error: eventError } = await db.from("webhook_events")
-    .insert({ provider: name, event_id: event.eventId });
-  if (eventError) {
-    if (eventError.code === "23505") return NextResponse.json({ ok: true, duplicate: true });
-    return NextResponse.json({ error: "Could not persist webhook event." }, { status: 503 });
-  }
-
   const status = event.status === "completed" ? "completed" : event.status === "failed" ? "failed" : "pending";
   const { error: settlementError } = await db.from("settlements")
     .update({ status }).eq("id", settlement.id);
@@ -38,6 +31,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ provide
     .update({ payout_status: status }).eq("id", settlement.transaction_id);
   if (txError) return NextResponse.json({ error: "Payout updated but transaction status needs reconciliation." }, { status: 503 });
 
+  const { error: eventError } = await db.from("webhook_events")
+    .insert({ provider: name, event_id: event.eventId });
+  if (eventError && eventError.code !== "23505") {
+    return NextResponse.json({ error: "Payout status updated, but webhook audit persistence failed." }, { status: 503 });
+  }
+
   await audit("webhook", "payout_status", "settlement", event.providerReference, { status, eventId: event.eventId });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, duplicate: eventError?.code === "23505" });
 }
