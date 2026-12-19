@@ -20,7 +20,7 @@ const definitions: CropPaymentChain[] = [
   {
     id: 43113,
     name: "Avalanche Fuji",
-    symbol: "USDC",
+    symbol: process.env.NEXT_PUBLIC_FUJI_TOKEN_SYMBOL || "USDC",
     explorerUrl: "https://testnet.snowtrace.io",
     rpcUrl: process.env.NEXT_PUBLIC_AVALANCHE_RPC || avalancheFuji.rpcUrls.default.http[0],
     tokenAddress: address(process.env.NEXT_PUBLIC_USDC_ADDRESS),
