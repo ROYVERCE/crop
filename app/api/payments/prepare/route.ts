@@ -57,6 +57,7 @@ export async function POST(req: Request) {
     source_chain_id: chain.id,
     token_address: chain.tokenAddress,
     router_address: chain.routerAddress,
+    token_symbol: chain.symbol,
   }).select("id").single();
 
   if (txError || !tx) {
