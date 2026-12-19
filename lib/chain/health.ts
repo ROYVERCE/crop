@@ -64,11 +64,12 @@ export async function inspectPaymentChain(chainId: number): Promise<ChainHealth>
 
     return { id: chainId, name: configured.name, status: "ready", detail: "RPC, router, token and decimals verified." };
   } catch (error) {
+    console.error("CROP chain health check failed:", chainId, error);
     return {
       id: chainId,
       name: listed.name,
       status: "rpc_error",
-      detail: (error as Error).message || "Could not verify network configuration.",
+      detail: "Could not reach or verify this RPC/router. Check server logs and RPC credentials.",
     };
   }
 }
