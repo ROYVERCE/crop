@@ -5,7 +5,8 @@ import Link from "next/link";
 
 type Health = {
   status: string;
-  database: string;\n  schema: string;
+  database: string;
+  schema: string;
   configuration: Record<string, boolean>;
   paymentNetworks: { id: number; name: string }[];
   payoutProvider: string;
