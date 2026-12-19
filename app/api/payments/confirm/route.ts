@@ -55,7 +55,16 @@ export async function POST(req: Request) {
     const message = (e as Error).message;
     await audit("system", "verify_failed", "transaction", tx.id, { message });
     const pending = message.includes("waiting for network confirmations") || message.includes("not indexed yet");
-    return NextResponse.json({ error: pending ? "Payment detected. Waiting for network confirmation; retry in a few seconds." : "Payment could not be verified: " + message, pending }, { status: pending ? 202 : 422 });
+    const transientRpc = /timeout|fetch failed|network error|connection|request failed|socket/i.test(message);
+    const safeValidation = /router|token|sender|amount|event|reverted|chain ID|payment intent/i.test(message);
+    const publicMessage = pending
+      ? "Payment detected. Waiting for network confirmation; retry in a few seconds."
+      : transientRpc
+        ? "Network verification is temporarily unavailable. Your submitted transaction is not lost; retry verification shortly."
+        : safeValidation
+          ? message
+          : "Payment could not be verified. Check the transaction and retry, or contact support.";
+    return NextResponse.json({ error: publicMessage, pending: pending || transientRpc }, { status: pending ? 202 : transientRpc ? 503 : 422 });
   }
 
   const grossExpected = parseUnits(String(tx.usdc_amount), 6);
