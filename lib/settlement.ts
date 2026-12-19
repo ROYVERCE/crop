@@ -85,10 +85,15 @@ export async function runSettlement(txId: string) {
     }).eq("id", settlement.id);
     if (settlementError) throw new Error("Provider accepted payout but CROP could not save its reference.");
 
-    await db.from("transactions").update({
+    const { error: transactionUpdateError } = await db.from("transactions").update({
       payout_status: status,
       provider_reference: result.providerReference,
     }).eq("id", tx.id);
+    if (transactionUpdateError) {
+      await db.from("transactions").update({ payout_status: "needs_review" }).eq("id", tx.id);
+      await audit("system", "payout_reference_saved_transaction_update_failed", "transaction", tx.id, { message: transactionUpdateError.message });
+      return { skipped: false, status: "needs_review" as const };
+    }
     await audit("system", "payout_created", "transaction", tx.id, {
       provider: provider.name,
       simulated: result.simulated,
