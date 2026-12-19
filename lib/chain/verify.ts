@@ -48,7 +48,12 @@ export async function verifyPayment(i: VerifyInput): Promise<VerifiedPayment> {
   const decimals = await client.readContract({ address: configured.tokenAddress, abi: TOKEN_DECIMALS_ABI, functionName: "decimals" });
   if (decimals !== 6) throw new Error("CROP payment tokens must use 6 decimals in this release");
 
-  const receipt = await client.getTransactionReceipt({ hash: i.txHash });
+  let receipt;
+  try {
+    receipt = await client.getTransactionReceipt({ hash: i.txHash });
+  } catch {
+    throw new Error("Payment transaction is not indexed yet; retry verification shortly");
+  }
   if (receipt.status !== "success") throw new Error("Transaction reverted");
   if (!receipt.to || getAddress(receipt.to) !== getAddress(configured.routerAddress)) {
     throw new Error("Transaction was not sent to the configured CROP router");
