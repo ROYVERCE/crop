@@ -2,14 +2,12 @@ import { getDefaultConfig } from "@rainbow-me/rainbowkit";
 import { http } from "wagmi";
 import { avalancheFuji, polygonAmoy, bscTestnet } from "viem/chains";
 
-/**
- * Wallet connection supports the three EVM test networks.
- * Payment execution is still Fuji-only until each chain has a deployed router,
- * token allow-list and chain-aware backend verifier. Solana uses a separate adapter.
- */
 export const wagmiConfig = getDefaultConfig({
   appName: "CROP",
-  projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "demo",
+  // WalletConnect needs a real project ID from cloud.walletconnect.com.
+  // Injected wallets can still be used, but WalletConnect QR/mobile sessions
+  // will not work until this environment variable is configured.
+  projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "missing-walletconnect-project-id",
   chains: [avalancheFuji, polygonAmoy, bscTestnet],
   ssr: true,
   transports: {
