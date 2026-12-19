@@ -194,3 +194,17 @@ npm test              # backend + frontend
 | Error | Fix |
 |-------|-----|
 | `forge: command not
+
+---
+
+## Multi-chain and cTZS development status
+
+See [the implementation blueprint](docs/architecture/IMPLEMENTATION_BLUEPRINT.md) for the architecture, API/data model, cross-chain routing strategy, wallet plan, Tanzania payout plan (including HaloPesa), mobile-first frontend, reliability controls and delivery checklist.
+
+**Important development boundaries:**
+- The payment checkout and server-side receipt verifier are still Avalanche Fuji-only.
+- Polygon Amoy and BNB testnet are configured for EVM wallet connection, not enabled payment settlement.
+- Solana is in the architecture/registry only; a separate Solana wallet and SPL-token adapter is still required.
+- cTZS is a non-redeemable test token for testnets only. It is not backed by TZS and must not be used for real payments.
+- HaloPesa is available in the simulated destination list only. A real payout adapter requires a contracted provider, sandbox credentials and successful end-to-end tests.
+- No production funds or real customer payouts should be enabled from this branch.
