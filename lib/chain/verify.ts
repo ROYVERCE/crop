@@ -7,6 +7,7 @@ import { getPaymentChainConfig } from "@/lib/payment-chains";
 
 const EVENT = parseAbiItem("event PaymentProcessed(bytes32 indexed paymentId, address indexed sender, uint256 grossAmount, uint256 netAmount, uint256 feeAmount)");
 const ROUTER_TOKEN_ABI = parseAbi(["function token() view returns (address)"]);
+const TOKEN_DECIMALS_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 
 export interface VerifyInput {
   txHash: Hex;
@@ -44,6 +45,8 @@ export async function verifyPayment(i: VerifyInput): Promise<VerifiedPayment> {
     functionName: "token",
   });
   if (getAddress(routerToken) !== getAddress(configured.tokenAddress)) throw new Error("Router is configured for a different payment token");
+  const decimals = await client.readContract({ address: configured.tokenAddress, abi: TOKEN_DECIMALS_ABI, functionName: "decimals" });
+  if (decimals !== 6) throw new Error("CROP payment tokens must use 6 decimals in this release");
 
   const receipt = await client.getTransactionReceipt({ hash: i.txHash });
   if (receipt.status !== "success") throw new Error("Transaction reverted");
