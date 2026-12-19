@@ -36,12 +36,13 @@ export async function POST(req: Request) {
 
   let quote;
   try {
-    quote = await createQuote(link.currency);
+    quote = await createQuote(link.currency, chain.symbol);
   } catch {
     return NextResponse.json({ error: "FX quotation is temporarily unavailable. No payment was created." }, { status: 503 });
   }
 
   const { data: savedQuote, error: quoteError } = await db.from("fx_quotes").insert({
+    source_currency: quote.sourceCurrency,
     target_currency: quote.targetCurrency,
     exchange_rate: quote.rate,
     provider: quote.isMock ? "mock" : quote.provider,
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     link_id: link.id,
     quote_id: savedQuote.id,
     sender_wallet: input.senderWallet.toLowerCase(),
-    usdc_amount: input.usdcAmount,
+    usdc_amount: input.amount,
     currency: link.currency,
     fx_rate: quote.rate,
     source_chain_id: chain.id,
