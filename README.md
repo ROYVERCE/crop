@@ -105,7 +105,19 @@ Import a deployer into Foundry's encrypted keystore:
 cast wallet import deployer --interactive
 ```
 
-Before deploying any router, set `FEE_TREASURY`, `SETTLEMENT_TREASURY` and `CONTRACT_OWNER` in your shell environment. Deploy the cTZS test token separately on Fuji if you want to test the cTZS balance and transfer UI:\n\n```bash\nCTZS_TEST_TOKEN_OWNER=<test-owner-address> forge script script/DeployCTZSTestToken.s.sol --rpc-url fuji --account deployer --broadcast\n```\n\nFor the Fuji payment router, leave `PAYMENT_TOKEN_ADDRESS` unset so the script uses the Fuji USDC address from `USDC_ADDRESS`:\n\n```bash\nforge script script/Deploy.s.sol --rpc-url fuji --account deployer --broadcast\n```\n\nDeploy the worthless tUSD test token on Polygon Amoy or BNB testnet. Set `TEST_TOKEN_OWNER` to the address that should control test minting:
+Before deploying any router, set `FEE_TREASURY`, `SETTLEMENT_TREASURY` and `CONTRACT_OWNER` in your shell environment. Deploy the cTZS test token separately on Fuji if you want to test the cTZS balance and transfer UI:
+
+```bash
+CTZS_TEST_TOKEN_OWNER=<test-owner-address> forge script script/DeployCTZSTestToken.s.sol --rpc-url fuji --account deployer --broadcast
+```
+
+For the Fuji payment router, leave `PAYMENT_TOKEN_ADDRESS` unset so the script uses the Fuji USDC address from `USDC_ADDRESS`:
+
+```bash
+forge script script/Deploy.s.sol --rpc-url fuji --account deployer --broadcast
+```
+
+Deploy the worthless tUSD test token on Polygon Amoy or BNB testnet. Set `TEST_TOKEN_OWNER` to the address that should control test minting:
 
 ```bash
 TEST_TOKEN_OWNER=<your-test-owner-address> forge script script/DeployTestUSDToken.s.sol --rpc-url polygon_amoy --account deployer --broadcast
