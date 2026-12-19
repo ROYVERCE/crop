@@ -208,3 +208,65 @@ See [the implementation blueprint](docs/architecture/IMPLEMENTATION_BLUEPRINT.md
 - cTZS is a non-redeemable test token for testnets only. It is not backed by TZS and must not be used for real payments.
 - HaloPesa is available in the simulated destination list only. A real payout adapter requires a contracted provider, sandbox credentials and successful end-to-end tests.
 - No production funds or real customer payouts should be enabled from this branch.
+
+
+---
+
+## Payment-flow hardening (development branch)
+
+The latest reliability work is on `fix/crop-payment-flow-multichain`.
+
+### Database migration
+
+Apply all migrations in order in the Supabase SQL editor or with the Supabase CLI:
+
+1. `supabase/migrations/0001_init.sql`
+2. `supabase/migrations/0002_payment_chain_and_halopesa.sql`
+
+The second migration adds HaloPesa to the allowed Tanzania payout rails, binds each payment to its source chain/token/router, stores the asset display symbol and adds durable payout idempotency.
+
+### EVM testnet payments
+
+CROP now has chain-aware intent preparation and server-side receipt verification for:
+- Avalanche Fuji (43113)
+- Polygon Amoy (80002)
+- BNB Smart Chain Testnet (97)
+
+A network is only enabled in checkout when both its ERC-20 token and CROP router addresses are configured. Every payment intent stores the source chain, token, router, sender and asset symbol. The server verifies the receipt against those stored values and checks the token has six decimals.
+
+To enable Polygon Amoy or BNB testnet:
+1. Deploy a six-decimal test token (the cTZS contract is test-only) on that chain.
+2. Deploy `CROPPaymentRouter` using that token as `PAYMENT_TOKEN_ADDRESS`.
+3. Set the corresponding `NEXT_PUBLIC_*_TOKEN_ADDRESS` and `NEXT_PUBLIC_*_ROUTER_ADDRESS` variables in Vercel.
+4. Redeploy the web application and verify a small test transaction end to end.
+
+Example Foundry commands (use a configured Foundry keystore; never paste a private key into a public file):
+
+```bash
+cd contracts
+forge script script/DeployCTZSTestToken.s.sol --rpc-url polygon_amoy --account deployer --broadcast
+PAYMENT_TOKEN_ADDRESS=<deployed-test-token> forge script script/Deploy.s.sol --rpc-url polygon_amoy --account deployer --broadcast
+```
+
+Repeat with `bnb_testnet` for BNB testnet. Save the printed addresses in Vercel environment variables. Do not use the test token for real payments.
+
+### Backend diagnostics
+
+Open `/api/health` on the deployed site or visit `/dashboard` to inspect Supabase connectivity, required environment variables, enabled EVM payment networks, and whether FX/payout providers are mock or not implemented. This endpoint does not expose secrets.
+
+Required environment variables include:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only)
+- `PHONE_ENCRYPTION_KEY` (32-byte hex key)
+- `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (for WalletConnect QR/mobile sessions)
+- Fuji router address and token address
+- Per-network token/router addresses for Polygon and BNB
+
+### Important live-status limits
+
+- The FX provider is mock-only; its rate is not a live market quote.
+- The payout provider is mock-only; no real mobile-money funds move.
+- HaloPesa is accepted as a test destination only until a licensed/contracted payout provider is integrated.
+- Solana wallet and SPL-token payment support are not implemented in this branch.
+- Polygon and BNB require actual test token/router deployments before they become selectable.
+- Real cross-border remittances require a contracted payout partner, liquidity, compliance approval and reconciliation. A successful blockchain transfer alone is not a completed remittance.
