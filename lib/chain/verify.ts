@@ -1,40 +1,79 @@
-import { createPublicClient, http, parseAbiItem, decodeEventLog, type Hex, type Address, getAddress } from "viem";
-import { avalancheFuji, avalanche } from "viem/chains";
+import {
+  createPublicClient, http, parseAbiItem, decodeEventLog, parseAbi,
+  type Hex, type Address, getAddress,
+} from "viem";
+import { avalancheFuji, polygonAmoy, bscTestnet } from "viem/chains";
+import { getPaymentChainConfig } from "@/lib/payment-chains";
 
 const EVENT = parseAbiItem("event PaymentProcessed(bytes32 indexed paymentId, address indexed sender, uint256 grossAmount, uint256 netAmount, uint256 feeAmount)");
-const ERC20_DECIMALS = parseAbiItem("function decimals() view returns (uint8)");
+const ROUTER_TOKEN_ABI = parseAbi(["function token() view returns (address)"]);
 
-export interface VerifyInput { txHash: Hex; paymentId: Hex; expectedSender?: Address }
-export interface VerifiedPayment { sender: Address; grossAmount: bigint; netAmount: bigint; feeAmount: bigint; blockNumber: bigint }
+export interface VerifyInput {
+  txHash: Hex;
+  paymentId: Hex;
+  chainId: number;
+  expectedSender: Address;
+  expectedToken: Address;
+  expectedRouter: Address;
+}
+export interface VerifiedPayment {
+  sender: Address;
+  grossAmount: bigint;
+  netAmount: bigint;
+  feeAmount: bigint;
+  blockNumber: bigint;
+  chainId: number;
+}
 
-/** Authoritative on-chain verification via RPC receipt + contract event. Never trusts the browser. */
-export async function verifyPayment(i: VerifyInput, client = makeClient()): Promise<VerifiedPayment> {
-  const chainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID);
-  if (chainId === 43114 && process.env.ALLOW_MAINNET !== "true") throw new Error("Mainnet disabled");
-  if ((await client.getChainId()) !== chainId) throw new Error("RPC chain ID mismatch");
+/** Server-side verification. All chain/token/router values come from the stored payment intent. */
+export async function verifyPayment(i: VerifyInput): Promise<VerifiedPayment> {
+  const configured = getPaymentChainConfig(i.chainId);
+  if (getAddress(configured.routerAddress) !== getAddress(i.expectedRouter)) throw new Error("Payment router does not match the prepared intent");
+  if (getAddress(configured.tokenAddress) !== getAddress(i.expectedToken)) throw new Error("Payment token does not match the prepared intent");
 
-  const router = getAddress(process.env.NEXT_PUBLIC_CROP_CONTRACT_ADDRESS!);
-  const usdc = getAddress(process.env.NEXT_PUBLIC_USDC_ADDRESS!);
-  if ((await client.readContract({ address: usdc, abi: [ERC20_DECIMALS], functionName: "decimals" })) !== 6)
-    throw new Error("Configured token does not have 6 decimals");
+  const client = createPublicClient({
+    chain: i.chainId === 43113 ? avalancheFuji : i.chainId === 80002 ? polygonAmoy : bscTestnet,
+    transport: http(configured.rpcUrl, { timeout: 12_000, retryCount: 2 }),
+  });
+
+  if (await client.getChainId() !== i.chainId) throw new Error("RPC chain ID mismatch");
+
+  const routerToken = await client.readContract({
+    address: configured.routerAddress,
+    abi: ROUTER_TOKEN_ABI,
+    functionName: "token",
+  });
+  if (getAddress(routerToken) !== getAddress(configured.tokenAddress)) throw new Error("Router is configured for a different payment token");
 
   const receipt = await client.getTransactionReceipt({ hash: i.txHash });
   if (receipt.status !== "success") throw new Error("Transaction reverted");
-  if (receipt.to?.toLowerCase() !== router.toLowerCase()) throw new Error("Transaction not sent to CROP contract");
+  if (!receipt.to || getAddress(receipt.to) !== getAddress(configured.routerAddress)) {
+    throw new Error("Transaction was not sent to the configured CROP router");
+  }
+
+  const latestBlock = await client.getBlockNumber();
+  const minConfirmations = Number(process.env.MIN_PAYMENT_CONFIRMATIONS ?? 1);
+  if (latestBlock - receipt.blockNumber + 1n < BigInt(Math.max(1, minConfirmations))) {
+    throw new Error("Payment is included but is waiting for network confirmations");
+  }
 
   for (const log of receipt.logs) {
-    if (log.address.toLowerCase() !== router.toLowerCase()) continue; // wrong contract => ignored
+    if (getAddress(log.address) !== getAddress(configured.routerAddress)) continue;
     try {
       const ev = decodeEventLog({ abi: [EVENT], data: log.data, topics: log.topics });
       if (ev.args.paymentId.toLowerCase() !== i.paymentId.toLowerCase()) continue;
-      if (i.expectedSender && ev.args.sender.toLowerCase() !== i.expectedSender.toLowerCase()) throw new Error("Sender mismatch");
-      return { sender: ev.args.sender, grossAmount: ev.args.grossAmount, netAmount: ev.args.netAmount, feeAmount: ev.args.feeAmount, blockNumber: receipt.blockNumber };
-    } catch (e) { if (e instanceof Error && e.message === "Sender mismatch") throw e; }
+      if (getAddress(ev.args.sender) !== getAddress(i.expectedSender)) throw new Error("Sender mismatch");
+      return {
+        sender: ev.args.sender,
+        grossAmount: ev.args.grossAmount,
+        netAmount: ev.args.netAmount,
+        feeAmount: ev.args.feeAmount,
+        blockNumber: receipt.blockNumber,
+        chainId: i.chainId,
+      };
+    } catch (e) {
+      if (e instanceof Error && e.message === "Sender mismatch") throw e;
+    }
   }
-  throw new Error("No matching PaymentProcessed event for this payment ID");
-}
-
-function makeClient() {
-  const chain = Number(process.env.NEXT_PUBLIC_CHAIN_ID) === 43114 ? avalanche : avalancheFuji;
-  return createPublicClient({ chain, transport: http(process.env.NEXT_PUBLIC_AVALANCHE_RPC) });
+  throw new Error("No matching CROP PaymentProcessed event was found");
 }
