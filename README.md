@@ -64,7 +64,7 @@ The ID must be the real 32-character project ID. Without it, WalletConnect QR an
 - USDC test token: `0x5425890298aed601595a70AB815c96711a31Bc65`
 - Explorer: https://testnet.snowtrace.io
 
-Set `NEXT_PUBLIC_USDC_ADDRESS` and `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS`.
+Set `NEXT_PUBLIC_USDC_ADDRESS`, `NEXT_PUBLIC_FUJI_TOKEN_SYMBOL=USDC` and `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS`.
 
 ### Polygon Amoy
 
@@ -105,10 +105,10 @@ Import a deployer into Foundry's encrypted keystore:
 cast wallet import deployer --interactive
 ```
 
-Deploy the worthless tUSD test token on Polygon Amoy or BNB testnet:
+Deploy the worthless tUSD test token on Polygon Amoy or BNB testnet. Set `TEST_TOKEN_OWNER` to the address that should control test minting:
 
 ```bash
-forge script script/DeployTestUSDToken.s.sol --rpc-url polygon_amoy --account deployer --broadcast
+TEST_TOKEN_OWNER=<your-test-owner-address> forge script script/DeployTestUSDToken.s.sol --rpc-url polygon_amoy --account deployer --broadcast
 ```
 
 Deploy the CROP payment router against that test token:
