@@ -13,7 +13,9 @@ export type NetworkId = keyof typeof NETWORKS;
 export const createLinkSchema = z.object({
   recipientName: z.string().trim().min(1).max(120),
   network: z.enum(["mpesa_tz", "airtel_tz", "mixx_tz", "halopesa_tz", "mpesa_ke"]),
-  phone: z.string().trim().regex(/^\+?\d{12}$/, "Use international format, e.g. +255712345678"),
+  phone: z.string().trim()
+    .transform((value) => value.replace(/[\\s()-]/g, ""))
+    .refine((value) => /^\\+?\\d{12}$/.test(value), "Use international format, e.g. +255712345678"),
 }).superRefine((v, ctx) => {
   const p = v.phone.replace("+", "");
   if (!p.startsWith(NETWORKS[v.network].prefix)) {
