@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   } catch (e) {
     const message = (e as Error).message;
     await audit("system", "verify_failed", "transaction", tx.id, { message });
-    const pending = message.includes("waiting for network confirmations");
+    const pending = message.includes("waiting for network confirmations") || message.includes("not indexed yet");
     return NextResponse.json({ error: pending ? "Payment detected. Waiting for network confirmation; retry in a few seconds." : "Payment could not be verified: " + message, pending }, { status: pending ? 202 : 422 });
   }
 
