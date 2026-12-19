@@ -3,23 +3,70 @@ import { NextResponse } from "next/server";
 import { admin } from "@/lib/supabase/admin";
 import { createQuote } from "@/lib/fx";
 import { prepareSchema } from "@/lib/validation";
+import { getPaymentChainConfig } from "@/lib/payment-chains";
 import { rateLimit } from "@/lib/rate-limit";
 
-/** Creates a pending transaction + bound FX quote and returns the paymentId the sender must use on-chain. */
-export async function POST(req: Request) {
-  if (!rateLimit(req, "prepare", 20)) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-  const p = prepareSchema.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
-  const db = admin();
-  const { data: link } = await db.from("payment_links").select("id,currency").eq("slug", p.data.slug).eq("status", "active").maybeSingle();
-  if (!link) return NextResponse.json({ error: "Link not found" }, { status: 404 });
+export const runtime = "nodejs";
 
-  const q = await createQuote(link.currency);
-  const { data: quote } = await db.from("fx_quotes").insert({ target_currency: q.targetCurrency, exchange_rate: q.rate, provider: q.isMock ? "mock" : q.provider, expires_at: q.expiresAt }).select("id").single();
+export async function POST(req: Request) {
+  if (!rateLimit(req, "prepare", 20)) return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429 });
+
+  const parsed = prepareSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
+  const input = parsed.data;
+
+  let chain;
+  try {
+    chain = getPaymentChainConfig(input.chainId);
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 409 });
+  }
+
+  const db = admin();
+  const { data: link, error: linkError } = await db.from("payment_links")
+    .select("id,currency").eq("slug", input.slug).eq("status", "active").maybeSingle();
+  if (linkError) return NextResponse.json({ error: "Payment service could not read the payment link." }, { status: 503 });
+  if (!link) return NextResponse.json({ error: "Payment link not found or disabled." }, { status: 404 });
+
+  let quote;
+  try {
+    quote = await createQuote(link.currency);
+  } catch {
+    return NextResponse.json({ error: "FX quotation is temporarily unavailable. No payment was created." }, { status: 503 });
+  }
+
+  const { data: savedQuote, error: quoteError } = await db.from("fx_quotes").insert({
+    target_currency: quote.targetCurrency,
+    exchange_rate: quote.rate,
+    provider: quote.isMock ? "mock" : quote.provider,
+    expires_at: quote.expiresAt,
+  }).select("id").single();
+  if (quoteError || !savedQuote) {
+    return NextResponse.json({ error: "Could not save the exchange-rate quote." }, { status: 503 });
+  }
+
   const paymentId = ("0x" + randomBytes(32).toString("hex")) as `0x${string}`;
-  const { data: tx, error } = await db.from("transactions").insert({
-    payment_id_hash: paymentId, link_id: link.id, quote_id: quote!.id, sender_wallet: "pending", usdc_amount: p.data.usdcAmount,
-    currency: link.currency, fx_rate: q.rate }).select("id").single();
-  if (error) return NextResponse.json({ error: "Could not prepare payment" }, { status: 500 });
-  return NextResponse.json({ paymentId, transactionId: tx!.id, quote: q });
+  const { data: tx, error: txError } = await db.from("transactions").insert({
+    payment_id_hash: paymentId,
+    link_id: link.id,
+    quote_id: savedQuote.id,
+    sender_wallet: input.senderWallet.toLowerCase(),
+    usdc_amount: input.usdcAmount,
+    currency: link.currency,
+    fx_rate: quote.rate,
+    source_chain_id: chain.id,
+    token_address: chain.tokenAddress,
+    router_address: chain.routerAddress,
+  }).select("id").single();
+
+  if (txError || !tx) {
+    return NextResponse.json({ error: "Could not prepare the payment. Please try again." }, { status: 503 });
+  }
+
+  return NextResponse.json({
+    paymentId,
+    transactionId: tx.id,
+    quote,
+    chain: { id: chain.id, name: chain.name, tokenAddress: chain.tokenAddress, routerAddress: chain.routerAddress, symbol: chain.symbol },
+  }, { headers: { "Cache-Control": "no-store" } });
 }
