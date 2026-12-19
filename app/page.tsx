@@ -57,7 +57,7 @@ export default function Home() {
             {CROP_PAYMENT_CHAINS.map((chain) => (
               <div key={chain.id} className="flex items-center justify-between gap-4 py-4">
                 <div><p className="text-sm font-semibold">{chain.name}</p><p className="mt-1 text-xs text-muted">Chain ID {chain.id}</p></div>
-                <span className={chain.enabled ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800"}>{chain.enabled ? "Configured" : "Setup required"}</span>
+                <span className={chain.enabled ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800"}>{chain.enabled ? "Addresses set" : "Setup required"}</span>
               </div>
             ))}
           </div>
