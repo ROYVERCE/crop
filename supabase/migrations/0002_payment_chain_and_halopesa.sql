@@ -17,3 +17,8 @@ comment on column transactions.source_chain_id is 'EVM chain ID on which the sen
 comment on column transactions.token_address is 'ERC-20 token address verified for this payment on source_chain_id.';
 comment on column transactions.router_address is 'CROP payment router address verified for this payment on source_chain_id.';
 comment on column transactions.token_symbol is 'Display symbol stored with the intent; it is not proof of token identity.';
+
+-- Persist payout idempotency before calling an external provider.
+alter table settlements add column if not exists idempotency_key text;
+create unique index if not exists idx_settlements_idempotency_key
+  on settlements (idempotency_key) where idempotency_key is not null;
