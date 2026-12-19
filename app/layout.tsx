@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <span><span className="block text-base font-semibold tracking-tight">CROP</span><span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-muted">Move value forward</span></span>
               </Link>
               <div className="flex items-center gap-2 sm:gap-5">
+                <Link className="rounded-lg px-2 py-2 text-sm font-semibold text-signal md:hidden" href="/create">Send</Link>
                 <div className="hidden items-center gap-5 text-sm font-medium text-muted md:flex">
                   <Link className="hover:text-ink" href="/create">Create payment</Link>
                   <Link className="hover:text-ink" href="/dashboard">Network status</Link>
