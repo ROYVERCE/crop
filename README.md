@@ -16,7 +16,7 @@ CROP is a development-stage cross-border payment prototype. A sender pays an ERC
 
 ## 1. Install and run
 
-Requirements: Node.js 20+, npm, Git, and (for contracts) Foundry.
+Requirements: Node.js 22+, npm, Git, and (for contracts) Foundry.
 
 ```bash
 git clone <your-repository-url>
