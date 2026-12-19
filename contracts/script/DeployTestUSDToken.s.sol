@@ -9,7 +9,7 @@ contract DeployTestUSDToken is Script {
     function run() external {
         uint256 id = block.chainid;
         require(id == 43113 || id == 80002 || id == 97, "Testnets only");
-        address tokenOwner = vm.envAddress("CTZS_TEST_TOKEN_OWNER");
+        address tokenOwner = vm.envAddress("TEST_TOKEN_OWNER");
 
         vm.startBroadcast();
         CROPTestUSDToken token = new CROPTestUSDToken(tokenOwner);
