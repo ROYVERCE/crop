@@ -41,8 +41,8 @@ export default function Dashboard() {
   const checks = health ? [
     ["Database", health.database, health.database === "connected"],
     ["Database migrations", health.schema, health.schema === "ready"],
-    ["FX provider", health.fxProvider, health.fxMode !== "development_rate_not_market_rate"],
-    ["Payout provider", health.payoutProvider, health.payoutMode !== "simulated_no_money_moves"],
+    ["FX provider", health.fxProvider, health.fxMode === "live"],
+    ["Payout provider", health.payoutProvider, health.payoutMode === "live"],
     ["WalletConnect ID", health.configuration.walletConnectProjectId ? "Configured" : "Missing", health.configuration.walletConnectProjectId],
     ["Phone encryption key", health.configuration.phoneEncryptionKey ? "Configured" : "Missing", health.configuration.phoneEncryptionKey],
   ] as [string, string, boolean][] : [];
@@ -58,7 +58,7 @@ export default function Dashboard() {
       <section className="grid gap-4 sm:grid-cols-3">
         <article className="surface p-5"><p className="text-xs text-muted">Overall backend</p><p className="mt-3 text-2xl font-semibold">{loading ? "Checking…" : health?.status === "ok" ? "Development ready" : "Needs setup"}</p><p className="mt-2 text-xs text-muted">Configuration check only. Mock providers do not move real money.</p></article>
         <article className="surface p-5"><p className="text-xs text-muted">Payment networks</p><p className="mt-3 text-2xl font-semibold">{health?.paymentNetworks.length ?? "—"}</p><p className="mt-2 text-xs text-muted">Networks with token and router addresses configured.</p></article>
-        <article className="surface p-5"><p className="text-xs text-muted">Payout mode</p><p className="mt-3 text-2xl font-semibold">{health?.payoutProvider ?? "—"}</p><p className="mt-2 text-xs text-muted">{health?.payoutMode === "simulated_no_money_moves" ? "Simulated — no money moves" : "Provider configured; verify sandbox access."}</p></article>
+        <article className="surface p-5"><p className="text-xs text-muted">Payout mode</p><p className="mt-3 text-2xl font-semibold">{health?.payoutProvider ?? "—"}</p><p className="mt-2 text-xs text-muted">{health?.payoutMode === "simulated_no_money_moves" ? "Simulated — no money moves" : health?.payoutMode === "provider_adapter_not_implemented" ? "Provider adapter not implemented" : "Live provider status"}</p></article>
       </section>
 
       <section className="surface p-5 sm:p-7">
