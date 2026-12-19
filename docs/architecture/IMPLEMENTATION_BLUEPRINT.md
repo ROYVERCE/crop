@@ -212,7 +212,7 @@ Build as an installable responsive PWA before paying for native iOS/Android apps
 
 ## 9. Compliance and launch gates
 
-This project must not launch real cTZS issuance, custody, exchange or real-money cross-border payouts just because the smart contracts work. The Bank of Tanzania's 2025/26 annual report says virtual assets are not recognized as legal tender and describes a cautious risk-based approach. Its public sandbox is designed for controlled testing of financial innovations. The exact treatment of a TZS-referenced token and CROP's role must be confirmed with Tanzanian counsel and the Bank of Tanzania before production.
+This project must not launch real cTZS issuance, custody, exchange or real-money cross-border payouts just because the smart contracts work. The Bank of Tanzania's 2024 National Payment Systems Annual Report described restrictions on payment-system providers engaging in virtual-asset issuance, distribution and settlement. Its 2025 National Payment Systems Annual Report says electronic-money issuance remains restricted to banks and mobile-network operators. A TZS-referenced token could raise both virtual-asset and e-money/payment-system questions; its classification and CROP's role must be confirmed with Tanzanian counsel and the Bank of Tanzania before production. The Bank's 2024 Fintech Regulatory Sandbox Regulations and sandbox programme provide a formal controlled-testing route for eligible applicants, including fintechs collaborating with licensed providers.
 
 Before any real-money pilot, obtain a written regulatory assessment, required licence/approval or sandbox acceptance, licensed payout/on-ramp partners, AML/KYC/sanctions procedures, customer disclosures, complaints/refunds process, safeguarding and reconciliation design, data-protection controls, smart-contract audit and incident response plan.
 
@@ -238,5 +238,6 @@ Definition of done for a corridor: a test sender can pay from its declared sourc
 - Stakaba developer documentation: https://www.stakaba.com/developers
 - MalipoPay developer documentation: https://developers.malipopay.co.tz/
 - Bank of Tanzania FinTech Sandbox: https://www.bot.go.tz/DFDI/Sandbox?lang=en
+- Bank of Tanzania Fintech Regulatory Sandbox Regulations, 2024: https://www.bot.go.tz/Publications/Acts%2C%20Regulations%2C%20Circulars%2C%20Guidelines/Regulations/en/2024092416104214.pdf
 - Bank of Tanzania National Payment Systems: https://www.bot.go.tz/PaymentSystem/?lang=en
 - Bank of Tanzania Annual Reports: https://www.bot.go.tz/Publications
