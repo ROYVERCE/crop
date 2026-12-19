@@ -60,6 +60,6 @@ describe("chain-bound payment preparation", () => {
   });
 
   it("rejects an amount that is not positive", () => {
-    expect(prepareSchema.safeParse({ ...valid, usdcAmount: 0 }).success).toBe(false);
+    expect(prepareSchema.safeParse({ ...valid, amount: 0 }).success).toBe(false);
   });
 });
