@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { admin } from "@/lib/supabase/admin";
 import { CROP_PAYMENT_CHAINS } from "@/lib/payment-chains";
+import { inspectPaymentChain } from "@/lib/chain/health";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET() {
   const env = {
@@ -28,20 +30,23 @@ export async function GET() {
     }
   }
 
+  const chainChecks = await Promise.all(CROP_PAYMENT_CHAINS.map((chain) => inspectPaymentChain(chain.id)));
+  const paymentNetworks = chainChecks.filter((chain) => chain.status === "ready").map(({ id, name }) => ({ id, name }));
   const payoutProvider = process.env.PAYOUT_PROVIDER || "mock";
   const fxProvider = process.env.FX_PROVIDER || "mock";
-  const enabledChains = CROP_PAYMENT_CHAINS.filter((chain) => chain.enabled).map(({ id, name }) => ({ id, name }));
-  const ready = database === "connected" && schema === "ready" && env.phoneEncryptionKey && enabledChains.length > 0;
+  const ready = database === "connected" && schema === "ready" && env.phoneEncryptionKey && paymentNetworks.length > 0;
+
   return NextResponse.json({
     status: ready ? "ok" : "degraded",
     database,
     schema,
     configuration: env,
-    paymentNetworks: enabledChains,
+    chainChecks,
+    paymentNetworks,
     payoutProvider,
     payoutMode: payoutProvider === "mock" ? "simulated_no_money_moves" : "provider_adapter_not_implemented",
     fxProvider,
     fxMode: fxProvider === "mock" ? "development_rate_not_market_rate" : "provider_adapter_not_implemented",
-    note: "This endpoint reports configuration only. It does not prove that a payout provider or cross-chain route is live.",
+    note: "RPC/router checks verify testnet configuration only. They do not prove a live FX source, payout provider, bridge route or real-money corridor.",
   }, { status: ready ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }
