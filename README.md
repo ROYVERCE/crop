@@ -96,7 +96,16 @@ forge test -vv
 forge fmt --check
 ```
 
-The token uses the existing Foundry setup and OpenZeppelin Contracts 5.x dependency. Confirm the installed OpenZeppelin version and run the tests in CI before merging.
+Install the pinned Solidity dependencies once, then build and test:
+
+```bash
+forge install foundry-rs/forge-std --no-git
+forge install OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-git
+forge build
+forge test -vv
+```
+
+The CI workflow installs the same OpenZeppelin 5.0.2 and Foundry standard-library dependencies.
 
 ### Deploy to Fuji only
 
