@@ -1,70 +1,75 @@
 import Link from "next/link";
+import { CROP_PAYMENT_CHAINS } from "@/lib/payment-chains";
 
-const steps = [
-  ["Create a payment request", "Choose the destination, mobile-money network and recipient."],
-  ["Sender connects a wallet", "CROP is being built for multiple EVM wallets and Solana wallets."],
-  ["Review the full quote", "See the exchange rate, network cost and service fees before signing."],
-  ["Track delivery", "Follow source confirmation, route settlement and mobile-money payout."],
+const corridors = [
+  { title: "Wallet to mobile money", detail: "Start with a digital asset. Deliver local currency to a recipient's phone." },
+  { title: "One transparent quote", detail: "See the estimated exchange rate, platform fee and recipient amount before signing." },
+  { title: "Track every stage", detail: "Follow the source-chain payment and payout status with a clear transaction reference." },
 ];
 
-const rails = ["M-Pesa", "Airtel Money", "Mixx by Yas", "HaloPesa"];
-
 export default function Home() {
+  const enabled = CROP_PAYMENT_CHAINS.filter((chain) => chain.enabled);
   return (
-    <div className="space-y-16 pb-10">
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-white px-6 py-12 shadow-sm md:px-12 md:py-16">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-signal/10 blur-3xl" />
-        <div className="relative max-w-2xl space-y-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-signal">Cross-border payments infrastructure</p>
-          <h1 className="text-4xl font-semibold leading-tight tracking-tight md:text-6xl">Move value across borders. Deliver locally.</h1>
-          <p className="max-w-xl text-base leading-7 text-muted md:text-lg">
-            CROP is building a simpler way to send digital dollars and deliver local money through mobile-money networks.
+    <div className="space-y-16 pb-12">
+      <section className="relative isolate overflow-hidden rounded-[2rem] bg-ink px-6 py-12 text-white shadow-xl sm:px-10 sm:py-16 lg:px-16 lg:py-20">
+        <div className="pointer-events-none absolute -right-28 -top-28 -z-10 h-[26rem] w-[26rem] rounded-full bg-signal/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 left-1/3 -z-10 h-80 w-80 rounded-full bg-teal-300/10 blur-3xl" />
+        <div className="max-w-3xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium tracking-wide text-white/75">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> CROSS-BORDER PAYMENT INFRASTRUCTURE
+          </span>
+          <h1 className="mt-7 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+            Move money across borders. <span className="text-emerald-300">Deliver locally.</span>
+          </h1>
+          <p className="mt-6 max-w-2xl text-base leading-7 text-white/65 sm:text-lg sm:leading-8">
+            CROP is building a simpler bridge between digital assets and everyday payments — starting with Tanzania mobile-money delivery.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/create" className="btn">Create a payment link</Link>
-            <a href="#how-it-works" className="inline-flex items-center rounded border border-line px-4 py-2.5 text-sm font-medium hover:bg-paper">How it works</a>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <Link href="/create" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-300 px-6 py-3 text-sm font-semibold text-ink hover:bg-emerald-200">Create a payment link <span className="ml-2">↗</span></Link>
+            <Link href="/dashboard" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">View network status</Link>
           </div>
-          <p className="text-xs text-warn">Developer preview · Avalanche Fuji testnet · Mobile-money payouts are simulated. No real money moves.</p>
+          <p className="mt-6 text-xs leading-5 text-white/45">Developer preview. Test networks and simulated mobile-money payouts only. Do not send real funds.</p>
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        {[
-          ["Multiple networks", "Avalanche first, with Polygon, BNB Chain and Solana in the integration roadmap."],
-          ["One payment experience", "A consistent quote, payment status and receipt across supported wallet types."],
-          ["Local delivery", "Tanzania mobile-money rails, including HaloPesa, are being prepared for provider testing."],
-        ].map(([title, body]) => (
-          <article key={title} className="rounded-2xl border border-line bg-white p-5">
-            <h2 className="font-semibold">{title}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
+      <section className="grid gap-4 md:grid-cols-3">
+        {corridors.map((item, index) => (
+          <article key={item.title} className="surface p-6 sm:p-7">
+            <span className="text-xs font-semibold tracking-[0.18em] text-signal">0{index + 1}</span>
+            <h2 className="mt-5 text-lg font-semibold tracking-tight">{item.title}</h2>
+            <p className="mt-3 text-sm leading-6 text-muted">{item.detail}</p>
           </article>
         ))}
       </section>
 
-      <section className="space-y-4">
+      <section className="grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-signal">Local payout options</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Built around how people receive money</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signal">Network strategy</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Different networks. One payment experience.</h2>
+          <p className="mt-4 max-w-xl text-sm leading-7 text-muted">CROP is adding chain-specific payment verification behind one checkout. A network is only enabled after its token and CROP router are deployed and configured.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {rails.map((rail) => <span key={rail} className="rounded-full border border-line bg-white px-4 py-2 text-sm">{rail}</span>)}
+        <div className="surface p-5 sm:p-7">
+          <div className="flex items-center justify-between border-b border-line pb-4">
+            <h3 className="font-semibold">EVM payment networks</h3>
+            <span className="rounded-full bg-paper px-3 py-1 text-xs text-muted">{enabled.length} configured</span>
+          </div>
+          <div className="mt-2 divide-y divide-line">
+            {CROP_PAYMENT_CHAINS.map((chain) => (
+              <div key={chain.id} className="flex items-center justify-between gap-4 py-4">
+                <div><p className="text-sm font-semibold">{chain.name}</p><p className="mt-1 text-xs text-muted">Chain ID {chain.id}</p></div>
+                <span className={chain.enabled ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800"}>{chain.enabled ? "Addresses set" : "Setup required"}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-2xl bg-paper p-4 text-xs leading-5 text-muted">Solana is a separate integration and is not yet enabled for payments. We will not represent an unsupported network as live.</div>
         </div>
-        <p className="text-sm text-muted">These are target payout rails. Availability depends on a contracted provider, corridor, account approval and live payout testing.</p>
       </section>
 
-      <section id="how-it-works" className="space-y-5">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-signal">The flow</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">From sender to recipient</h2>
+      <section className="rounded-3xl border border-line bg-white px-6 py-8 sm:px-9 sm:py-10">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-signal">Start a test payment</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">Build and test a payment flow.</h2><p className="mt-2 text-sm text-muted">Create a recipient link and inspect the checkout on your phone.</p></div>
+          <Link href="/create" className="btn shrink-0">Create payment link</Link>
         </div>
-        <ol className="grid gap-3 md:grid-cols-2">
-          {steps.map(([title, body], i) => (
-            <li key={title} className="flex gap-4 rounded-2xl border border-line bg-white p-5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-signal/10 text-sm font-semibold text-signal">{i + 1}</span>
-              <div><p className="font-medium">{title}</p><p className="mt-1 text-sm leading-6 text-muted">{body}</p></div>
-            </li>
-          ))}
-        </ol>
       </section>
     </div>
   );

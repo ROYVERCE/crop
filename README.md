@@ -1,210 +1,205 @@
 # CROP — Cross-border Remittance & Off-ramp Protocol
 
-Send USDC on Avalanche Fuji (testnet). Recipient gets local money via mobile
-money (simulated by default).
+CROP is a development-stage cross-border payment prototype. A sender pays an ERC-20 test asset from a supported EVM test network; CROP verifies the on-chain payment and then asks a payout adapter to deliver local currency.
 
-Time needed: about 30 minutes. Cost: free.
+**Current truth:** FX is mock-only, mobile-money payout is mock-only, cTZS is a non-redeemable test token, and no real customer funds should be used.
 
----
+## Current implementation
 
-## 0. Install these tools first
+- Web: Next.js 15, React 19, TypeScript, Tailwind CSS.
+- EVM wallets: RainbowKit + wagmi.
+- EVM payment chains: Avalanche Fuji (43113), Polygon Amoy (80002), BNB Smart Chain Testnet (97). A chain is selectable only after its 6-decimal token and CROP router addresses are configured.
+- Solana: not payment-enabled yet; it needs a separate wallet, SPL-token and server-verification adapter.
+- Contracts: Foundry, Solidity 0.8.24, OpenZeppelin.
+- Backend: Next.js route handlers, Supabase Postgres, chain-specific receipt verification.
+- Payout: mock provider only. M-Pesa, Airtel Money, Mixx by Yas and HaloPesa are test destinations, not live payout integrations.
 
-| Tool | Check it works | Get it from |
-|------|----------------|-------------|
-| Node.js 20+ | `node -v` | https://nodejs.org |
-| Git | `git --version` | https://git-scm.com |
-| Foundry | `forge --version` | run: `curl -L https://foundry.paradigm.xyz \| bash` then `foundryup` |
-| MetaMask or Core wallet | browser extension | https://metamask.io or https://core.app |
+## 1. Install and run
 
-**Windows:** install WSL first (`wsl --install` in PowerShell as admin),
-then run everything below inside the Ubuntu terminal.
-
----
-
-## 1. Get the project ready
+Requirements: Node.js 22+, npm, Git, and (for contracts) Foundry.
 
 ```bash
-cd crop                      # your project root
-git init                     # only if not already a git repo
-npm install
+git clone <your-repository-url>
+cd crop
+npm ci
 cp .env.example .env.local
-```
-
----
-
-## 2. Smart contract: install libraries and test
-
-Run this from the folder that contains `foundry.toml`
-(check with `ls`. If it's in the project root, do NOT `cd contracts`).
-
-```bash
-forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-git
-forge build
-forge test -vv
-```
-
-Success looks like: `Suite result: ok. N passed; 0 failed`.
-(N is whatever the number of tests is. It does not have to be 8.)
-
-If you see `source "@openzeppelin/..." not found`, make sure `foundry.toml` has:
-
-```toml
-remappings = [
-  "@openzeppelin/=lib/openzeppelin-contracts/",
-  "forge-std/=lib/forge-std/src/"
-]
-```
-
----
-
-## 3. Get free test funds (Fuji)
-
-1. Create a **new throwaway wallet** just for testing. Never use a wallet that holds real money.
-2. Add the Fuji network to the wallet:
-   - Network name: Avalanche Fuji
-   - RPC: https://api.avax-test.network/ext/bc/C/rpc
-   - Chain ID: 43113
-   - Symbol: AVAX
-   - Explorer: https://testnet.snowtrace.io
-3. **Test AVAX (for gas):** https://core.app/tools/testnet-faucet (select Avalanche C-Chain)
-4. **Test USDC:** https://faucet.circle.com (select Avalanche Fuji)
-5. You need a **second wallet address** as treasury (or reuse the same address for testing).
-
----
-
-## 4. Supabase (database)
-
-1. Create a free project at https://supabase.com.
-2. Open **SQL Editor → New query**, paste the contents of
-   `supabase/migrations/001_init.sql` (use the actual file name in your repo), then click **Run**.
-3. Open **Project Settings → API** and copy:
-   - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
-   - `anon` `public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (**secret, server only**)
-
----
-
-## 5. Fill in `.env.local`
-
-| Variable | Where to get it |
-|----------|-----------------|
-| `NEXT_PUBLIC_CHAIN_ID` | `43113` (Fuji). Do not use 43114 (mainnet) in development |
-| `NEXT_PUBLIC_USDC_ADDRESS` | `0x5425890298aed601595a70AB815c96711a31Bc65` |
-| `NEXT_PUBLIC_AVALANCHE_RPC` | `https://api.avax-test.network/ext/bc/C/rpc` |
-| `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS` | Printed after you deploy in step 6 |
-| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Free at https://cloud.reown.com → create project → copy Project ID |
-| `NEXT_PUBLIC_SUPABASE_URL` / `ANON_KEY` | Step 4 |
-| `SUPABASE_SERVICE_ROLE_KEY` | Step 4 (never put `NEXT_PUBLIC_` in front of it) |
-| `PHONE_ENCRYPTION_KEY` | Run `openssl rand -hex 32` and paste the result |
-| `WEBHOOK_SECRET` | Run `openssl rand -hex 32` and paste the result |
-| `PAYOUT_PROVIDER` | `mock` (leave as is) |
-| `FX_PROVIDER` | `mock` (leave as is) |
-| `PAYIN_API_URL`, `PAYIN_API_KEY` | Leave empty until you have sandbox access from Payin (their developer/sales contact and docs) |
-| `KOTANI_API_URL`, `KOTANI_API_KEY` | Leave empty until you have sandbox access from Kotani Pay (their developer portal and docs) |
-
-Keep the variable names the same as in your `.env.example`. If your repo uses a
-different name for any of these, follow the repo.
-
-Never commit `.env.local`. Confirm `.gitignore` contains `.env*.local`.
-
----
-
-## 6. Deploy the contract to Fuji
-
-Store your deployer key in Foundry's encrypted keystore (it asks for a password,
-and nothing is written to a plain file):
-
-```bash
-cast wallet import deployer --interactive
-```
-
-Set these in your shell (or in the deploy script's `.env`):
-
-```bash
-export USDC_ADDRESS=0x5425890298aed601595a70AB815c96711a31Bc65
-export FEE_TREASURY=0xYourFeeWallet
-export SETTLEMENT_TREASURY=0xYourSettlementWallet
-export FEE_BPS=100          # 100 = 1%
-```
-
-Deploy:
-
-```bash
-forge script script/Deploy.s.sol \
-  --rpc-url https://api.avax-test.network/ext/bc/C/rpc \
-  --account deployer --broadcast
-```
-
-Copy the printed contract address into `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS`
-in `.env.local`. You can look it up at https://testnet.snowtrace.io.
-
----
-
-## 7. Run the app
-
-```bash
 npm run dev
 ```
 
 Open http://localhost:3000.
 
----
+## 2. Supabase setup
 
-## 8. Test one full USDC → simulated mobile money payment
+Create a Supabase project. In the Supabase SQL Editor, run these migrations in order:
 
-1. Go to `/create`. Enter a name, country (Tanzania), a fake phone number, a network, and currency TZS. Copy the generated link.
-2. Open the link (`/pay/...`) in the browser with your Fuji wallet.
-3. Click **Connect Wallet** and make sure the network is **Avalanche Fuji**.
-4. Enter an amount, check the FX preview (labelled MOCK), and click **Approve USDC**, then **Pay**.
-5. Wait for confirmation. The app sends the tx hash to the backend, which re-verifies it on-chain.
-6. You are redirected to `/receipt/[id]`. The status goes from pending to completed (mock provider).
-7. Check `/dashboard` for the totals.
+1. `supabase/migrations/0001_init.sql`
+2. `supabase/migrations/0002_payment_chain_and_halopesa.sql`
 
-The payout is **simulated**. No real money moves until a real provider is enabled.
+The second migration:
+- Adds HaloPesa to the allowed Tanzania mobile-money rails.
+- Binds every transaction to its source chain, token, router and token symbol.
+- Adds a durable payout idempotency key.
 
----
+Set these environment variables in `.env.local` and Vercel:
 
-## 9. Run all tests
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` — server only; never expose as NEXT_PUBLIC.
+- `PHONE_ENCRYPTION_KEY` — generate using `openssl rand -hex 32`.
+
+## 3. WalletConnect
+
+Create a project at https://cloud.walletconnect.com and set:
+
+`NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`
+
+The ID must be the real 32-character project ID. Without it, WalletConnect QR and mobile sessions will not work reliably. Injected browser wallets may still be available.
+
+## 4. EVM testnet configuration
+
+### Avalanche Fuji
+
+- Chain ID: 43113
+- RPC: https://api.avax-test.network/ext/bc/C/rpc
+- USDC test token: `0x5425890298aed601595a70AB815c96711a31Bc65`
+- Explorer: https://testnet.snowtrace.io
+
+Set `NEXT_PUBLIC_USDC_ADDRESS`, `NEXT_PUBLIC_FUJI_TOKEN_SYMBOL=USDC` and `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS`.
+
+### Polygon Amoy
+
+- Chain ID: 80002
+- RPC: https://rpc-amoy.polygon.technology
+- Explorer: https://amoy.polygonscan.com
+
+Deploy the worthless six-decimal tUSD test token and CROP router. Set:
+- `NEXT_PUBLIC_POLYGON_AMOY_TOKEN_ADDRESS`
+- `NEXT_PUBLIC_POLYGON_AMOY_ROUTER_ADDRESS`
+
+### BNB Smart Chain Testnet
+
+- Chain ID: 97
+- RPC: https://data-seed-prebsc-1-s1.bnbchain.org:8545
+- Explorer: https://testnet.bscscan.com
+
+Deploy the worthless six-decimal tUSD test token and CROP router. Set:
+- `NEXT_PUBLIC_BNB_TESTNET_TOKEN_ADDRESS`
+- `NEXT_PUBLIC_BNB_TESTNET_ROUTER_ADDRESS`
+
+A chain is not enabled merely because the wallet can connect to it. CROP requires a configured token and router, and the backend verifies the chain, token, router, sender, amount and payment event against the saved payment intent.
+
+## 5. Deploy test contracts
+
+From `contracts/`, install dependencies if they are not already present:
 
 ```bash
-forge test -vv        # smart contract
-npm test              # backend + frontend
+forge install foundry-rs/forge-std --no-git
+forge install OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-git
+forge build
+forge test -vv
 ```
 
----
+Import a deployer into Foundry's encrypted keystore:
 
-## 10. Deploy the website (Vercel)
+```bash
+cast wallet import deployer --interactive
+```
 
-1. Push the repo to GitHub.
-2. At https://vercel.com click **Add New → Project** and import the repo.
-3. Paste every variable from `.env.local` into **Settings → Environment Variables**.
-4. Deploy.
+Before deploying any router, set `FEE_TREASURY`, `SETTLEMENT_TREASURY` and `CONTRACT_OWNER` in your shell environment. Deploy the cTZS test token separately on Fuji if you want to test the cTZS balance and transfer UI:
 
----
+```bash
+CTZS_TEST_TOKEN_OWNER=<test-owner-address> forge script script/DeployCTZSTestToken.s.sol --rpc-url fuji --account deployer --broadcast
+```
 
-## 11. Going live later
+For the Fuji payment router, leave `PAYMENT_TOKEN_ADDRESS` unset so the script uses the Fuji USDC address from `USDC_ADDRESS`:
 
-- Mainnet (chain ID 43114, USDC `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`) only after an independent contract audit.
-- Real payouts: set `PAYOUT_PROVIDER=payin` or `kotani` only after you hold sandbox, then production, credentials and have read the provider's current API docs.
+```bash
+forge script script/Deploy.s.sol --rpc-url fuji --account deployer --broadcast
+```
 
----
+Deploy the worthless tUSD test token on Polygon Amoy or BNB testnet. Set `TEST_TOKEN_OWNER` to the address that should control test minting:
 
-## Troubleshooting
+```bash
+TEST_TOKEN_OWNER=<your-test-owner-address> forge script script/DeployTestUSDToken.s.sol --rpc-url polygon_amoy --account deployer --broadcast
+```
 
-| Error | Fix |
-|-------|-----|
-| `forge: command not
+Deploy the CROP payment router against that test token:
 
----
+```bash
+PAYMENT_TOKEN_ADDRESS=<deployed-test-token-address> forge script script/Deploy.s.sol --rpc-url polygon_amoy --account deployer --broadcast
+```
 
-## Multi-chain and cTZS development status
+Repeat with `bnb_testnet` for BNB testnet. For Fuji, the router can use the Fuji USDC token address.
 
-See [the implementation blueprint](docs/architecture/IMPLEMENTATION_BLUEPRINT.md) for the architecture, API/data model, cross-chain routing strategy, wallet plan, Tanzania payout plan (including HaloPesa), mobile-first frontend, reliability controls and delivery checklist.
+Set the printed token and router addresses in the matching Vercel environment variables and redeploy. Do not use cTZS test tokens for real payments. Never place private keys in source code, GitHub or client-side environment variables.
 
-**Important development boundaries:**
-- The payment checkout and server-side receipt verifier are still Avalanche Fuji-only.
-- Polygon Amoy and BNB testnet are configured for EVM wallet connection, not enabled payment settlement.
-- Solana is in the architecture/registry only; a separate Solana wallet and SPL-token adapter is still required.
-- cTZS is a non-redeemable test token for testnets only. It is not backed by TZS and must not be used for real payments.
-- HaloPesa is available in the simulated destination list only. A real payout adapter requires a contracted provider, sandbox credentials and successful end-to-end tests.
-- No production funds or real customer payouts should be enabled from this branch.
+## 6. Environment variables
+
+See `.env.example` for the full template. Key settings:
+
+- `NEXT_PUBLIC_AVALANCHE_RPC`
+- `NEXT_PUBLIC_USDC_ADDRESS`
+- `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS`
+- `NEXT_PUBLIC_POLYGON_AMOY_RPC`
+- `NEXT_PUBLIC_POLYGON_AMOY_TOKEN_ADDRESS`
+- `NEXT_PUBLIC_POLYGON_AMOY_ROUTER_ADDRESS`
+- `NEXT_PUBLIC_BNB_TESTNET_RPC`
+- `NEXT_PUBLIC_BNB_TESTNET_TOKEN_ADDRESS`
+- `NEXT_PUBLIC_BNB_TESTNET_ROUTER_ADDRESS`
+- `PAYOUT_PROVIDER=mock`
+- `FX_PROVIDER=mock`
+- `MIN_PAYMENT_CONFIRMATIONS=1`
+
+After changing any `NEXT_PUBLIC_*` variable in Vercel, trigger a new deployment because these values are embedded at build time.
+
+## 7. Test a payment
+
+1. Apply both Supabase migrations.
+2. Configure the required Supabase and phone-encryption environment variables.
+3. Deploy the Fuji CROP router and set its address in Vercel.
+4. Fund a throwaway wallet with Fuji test AVAX and test USDC.
+5. Open `/create`, add a test recipient and create a payment link.
+6. Open the link, connect a wallet, choose an enabled network and review the quote.
+7. Approve the exact token amount and submit the payment.
+8. CROP verifies the transaction server-side and displays a receipt.
+
+A mock payout may show completed, but the receipt must say **simulated**. No mobile-money funds are transferred.
+
+## 8. Backend diagnostics
+
+Open `/dashboard` or `/api/health`.
+
+The health endpoint checks:
+- Supabase connectivity.
+- Whether the new chain/HaloPesa database migration is present.
+- Phone encryption key format.
+- WalletConnect project ID format.
+- Which EVM networks have token and router addresses configured.
+- Whether FX and payout providers are mock or not implemented.
+
+It does not expose secret values and does not claim that a provider account is live.
+
+## 9. Development checks
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build
+cd contracts && forge test -vv
+```
+
+GitHub Actions runs the web typecheck, tests and production build for pull requests and pushes to the development branches.
+
+## 10. Important limitations before real cross-border payments
+
+- The FX rate is currently a development mock rate, not a market quote.
+- The payout provider is currently mock-only. No real M-Pesa, Airtel Money, Mixx or HaloPesa transfer occurs.
+- HaloPesa is a test destination only until a contracted provider adapter and sandbox tests exist.
+- Polygon and BNB require their own test token and router deployments before checkout enables them.
+- Solana wallet and SPL payment support are not implemented.
+- CROP currently accepts payments on each configured source EVM chain; it does not yet bridge arbitrary tokens between chains. Treasury conversion and rebalancing are separate future services.
+- Real remittances require licensed/contracted payout partners, TZS liquidity, FX execution, compliance approval, reconciliation, operational support and security review.
+- cTZS is a test token only. It is not TZS-backed, redeemable or approved for real payments.
+
+Do not deploy to mainnet or accept customer funds until legal, compliance, liquidity, provider, security and operational requirements have been independently reviewed.
