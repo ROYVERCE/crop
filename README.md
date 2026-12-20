@@ -99,13 +99,14 @@ forge fmt --check
 Install the pinned Solidity dependencies once, then build and test:
 
 ```bash
+git submodule update --init contracts/lib/openzeppelin-contracts
 forge install foundry-rs/forge-std --no-git
-forge install OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-git
 forge build
 forge test -vv
 ```
 
-The CI workflow installs the same OpenZeppelin 5.0.2 and Foundry standard-library dependencies.
+OpenZeppelin Contracts is pinned by the repository's submodule commit. CI checks out
+that submodule and installs Foundry's standard library before building and testing.
 
 ### Deploy to Fuji only
 

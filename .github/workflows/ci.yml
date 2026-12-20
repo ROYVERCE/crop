@@ -29,14 +29,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
         with:
           version: stable
-      - name: Install pinned Solidity dependencies
+      - name: Install Foundry standard library
         working-directory: contracts
         run: |
           forge install foundry-rs/forge-std --no-git
-          forge install OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-git
       - name: Build contracts
         working-directory: contracts
         run: forge build
