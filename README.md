@@ -1,210 +1,165 @@
-# CROP — Cross-border Remittance & Off-ramp Protocol
+# CROP — Cross-border payment infrastructure
 
-Send USDC on Avalanche Fuji (testnet). Recipient gets local money via mobile
-money (simulated by default).
+CROP is being built from Tanzania on Avalanche. The goal is programmable payment infrastructure: cTZS token operations, user and merchant payments, developer APIs, and secure transfers between supported Avalanche networks.
 
-Time needed: about 30 minutes. Cost: free.
+**This repository is development-stage software. It is not production-ready and must not be used to hold or transfer customer funds.** The current FX and mobile-money payout adapters are mock implementations. The new cTZS contract is an issuer-control foundation; it does not prove that TZS reserves exist or guarantee redemption.
 
----
+## Product map
 
-## 0. Install these tools first
+| Product | Purpose |
+|---|---|
+| CROP Pay | Wallet, send/receive and merchant payment experience |
+| cTZS | Issuer-controlled, TZS-denominated ERC-20 token |
+| CROP Bridge | Transfers between supported Avalanche networks |
+| CROP API | Developer APIs, SDKs and signed webhooks |
+| CROP Explorer | Payment, token and bridge activity |
 
-| Tool | Check it works | Get it from |
-|------|----------------|-------------|
-| Node.js 20+ | `node -v` | https://nodejs.org |
-| Git | `git --version` | https://git-scm.com |
-| Foundry | `forge --version` | run: `curl -L https://foundry.paradigm.xyz \| bash` then `foundryup` |
-| MetaMask or Core wallet | browser extension | https://metamask.io or https://core.app |
+## Network strategy
 
-**Windows:** install WSL first (`wsl --install` in PowerShell as admin),
-then run everything below inside the Ubuntu terminal.
+- Initial chain: Avalanche C-Chain.
+- Development network: Avalanche Fuji, chain ID 43113.
+- Intended production network: Avalanche C-Chain, chain ID 43114.
+- Bridge scope: supported Avalanche networks only, using Avalanche ICTT / ICM architecture.
+- Ethereum, Base, Solana and other external networks are not included in the first bridge release.
 
----
+Official references:
+- Avalanche C-Chain: https://build.avax.network/docs/primary-network
+- Avalanche Interchain Messaging: https://build.avax.network/docs/cross-chain/avalanche-warp-messaging/deep-dive
+- ICM Contracts / Teleporter: https://build.avax.network/docs/cross-chain/icm-contracts/overview
+- ICTT learning path: https://build.avax.network/academy/avalanche-l1/native-token-bridge
 
-## 1. Get the project ready
+## cTZS design and reserve warning
+
+The target convention is **1 cTZS = 1 TZS**, with six decimals (1 TZS = 1,000,000 base units). This is a design target, not a current redemption promise.
+
+The contract at `contracts/src/CTZSToken.sol` provides:
+- ERC-20 and EIP-2612 permit.
+- Six decimals.
+- Separate minter, redemption burner and pauser roles.
+- Two-day delayed default-admin transfer.
+- Unique deposit and redemption references to prevent replay.
+- Pause/unpause controls.
+
+The contract cannot verify money in a bank or mobile-money account. Before any production issuance, CROP needs an identified legal issuer, segregated TZS reserves, a reserve custodian, authenticated deposit reconciliation, mint limits, redemption operations, independent reserve assurance, legal/regulatory approval and independent security audits. Production admin must be a hardware-secured multisig. Do not describe testnet tokens as reserve-backed.
+
+## Current implementation status
+
+- Existing Next.js 15 / React 19 / TypeScript application.
+- RainbowKit, wagmi and viem wallet integration.
+- Supabase-backed payment intents and transaction records.
+- Existing payment router and payment verification for the earlier multi-testnet prototype.
+- FX and mobile-money payout remain mock-only.
+- New issuer-controlled cTZS contract foundation and Foundry tests added on the CROP token branch.
+- Avalanche ICTT bridge contracts are not yet integrated. The bridge must use official supported Home/Remote contracts and ICM/Teleporter messaging; no custom bridge verifier should be improvised.
+- Developer API keys, production deposit reconciliation and a real redemption service remain future milestones.
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full system design, flows, security controls and implementation order.
+
+## Requirements
+
+- Node.js 22+
+- npm
+- Foundry (for Solidity)
+- Supabase project (for the current web application)
+
+## Run the web application
 
 ```bash
-cd crop                      # your project root
-git init                     # only if not already a git repo
-npm install
+git clone <your-repository-url>
+cd crop
+npm ci
 cp .env.example .env.local
-```
-
----
-
-## 2. Smart contract: install libraries and test
-
-Run this from the folder that contains `foundry.toml`
-(check with `ls`. If it's in the project root, do NOT `cd contracts`).
-
-```bash
-forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-git
-forge build
-forge test -vv
-```
-
-Success looks like: `Suite result: ok. N passed; 0 failed`.
-(N is whatever the number of tests is. It does not have to be 8.)
-
-If you see `source "@openzeppelin/..." not found`, make sure `foundry.toml` has:
-
-```toml
-remappings = [
-  "@openzeppelin/=lib/openzeppelin-contracts/",
-  "forge-std/=lib/forge-std/src/"
-]
-```
-
----
-
-## 3. Get free test funds (Fuji)
-
-1. Create a **new throwaway wallet** just for testing. Never use a wallet that holds real money.
-2. Add the Fuji network to the wallet:
-   - Network name: Avalanche Fuji
-   - RPC: https://api.avax-test.network/ext/bc/C/rpc
-   - Chain ID: 43113
-   - Symbol: AVAX
-   - Explorer: https://testnet.snowtrace.io
-3. **Test AVAX (for gas):** https://core.app/tools/testnet-faucet (select Avalanche C-Chain)
-4. **Test USDC:** https://faucet.circle.com (select Avalanche Fuji)
-5. You need a **second wallet address** as treasury (or reuse the same address for testing).
-
----
-
-## 4. Supabase (database)
-
-1. Create a free project at https://supabase.com.
-2. Open **SQL Editor → New query**, paste the contents of
-   `supabase/migrations/001_init.sql` (use the actual file name in your repo), then click **Run**.
-3. Open **Project Settings → API** and copy:
-   - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
-   - `anon` `public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (**secret, server only**)
-
----
-
-## 5. Fill in `.env.local`
-
-| Variable | Where to get it |
-|----------|-----------------|
-| `NEXT_PUBLIC_CHAIN_ID` | `43113` (Fuji). Do not use 43114 (mainnet) in development |
-| `NEXT_PUBLIC_USDC_ADDRESS` | `0x5425890298aed601595a70AB815c96711a31Bc65` |
-| `NEXT_PUBLIC_AVALANCHE_RPC` | `https://api.avax-test.network/ext/bc/C/rpc` |
-| `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS` | Printed after you deploy in step 6 |
-| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Free at https://cloud.reown.com → create project → copy Project ID |
-| `NEXT_PUBLIC_SUPABASE_URL` / `ANON_KEY` | Step 4 |
-| `SUPABASE_SERVICE_ROLE_KEY` | Step 4 (never put `NEXT_PUBLIC_` in front of it) |
-| `PHONE_ENCRYPTION_KEY` | Run `openssl rand -hex 32` and paste the result |
-| `WEBHOOK_SECRET` | Run `openssl rand -hex 32` and paste the result |
-| `PAYOUT_PROVIDER` | `mock` (leave as is) |
-| `FX_PROVIDER` | `mock` (leave as is) |
-| `PAYIN_API_URL`, `PAYIN_API_KEY` | Leave empty until you have sandbox access from Payin (their developer/sales contact and docs) |
-| `KOTANI_API_URL`, `KOTANI_API_KEY` | Leave empty until you have sandbox access from Kotani Pay (their developer portal and docs) |
-
-Keep the variable names the same as in your `.env.example`. If your repo uses a
-different name for any of these, follow the repo.
-
-Never commit `.env.local`. Confirm `.gitignore` contains `.env*.local`.
-
----
-
-## 6. Deploy the contract to Fuji
-
-Store your deployer key in Foundry's encrypted keystore (it asks for a password,
-and nothing is written to a plain file):
-
-```bash
-cast wallet import deployer --interactive
-```
-
-Set these in your shell (or in the deploy script's `.env`):
-
-```bash
-export USDC_ADDRESS=0x5425890298aed601595a70AB815c96711a31Bc65
-export FEE_TREASURY=0xYourFeeWallet
-export SETTLEMENT_TREASURY=0xYourSettlementWallet
-export FEE_BPS=100          # 100 = 1%
-```
-
-Deploy:
-
-```bash
-forge script script/Deploy.s.sol \
-  --rpc-url https://api.avax-test.network/ext/bc/C/rpc \
-  --account deployer --broadcast
-```
-
-Copy the printed contract address into `NEXT_PUBLIC_CROP_CONTRACT_ADDRESS`
-in `.env.local`. You can look it up at https://testnet.snowtrace.io.
-
----
-
-## 7. Run the app
-
-```bash
 npm run dev
 ```
 
 Open http://localhost:3000.
 
----
+Configure the required Supabase, WalletConnect and encryption variables from `.env.example`. Keep `SUPABASE_SERVICE_ROLE_KEY` server-side only. Never put private keys, seed phrases or signing secrets in the repository or browser environment.
 
-## 8. Test one full USDC → simulated mobile money payment
+## Supabase migrations
 
-1. Go to `/create`. Enter a name, country (Tanzania), a fake phone number, a network, and currency TZS. Copy the generated link.
-2. Open the link (`/pay/...`) in the browser with your Fuji wallet.
-3. Click **Connect Wallet** and make sure the network is **Avalanche Fuji**.
-4. Enter an amount, check the FX preview (labelled MOCK), and click **Approve USDC**, then **Pay**.
-5. Wait for confirmation. The app sends the tx hash to the backend, which re-verifies it on-chain.
-6. You are redirected to `/receipt/[id]`. The status goes from pending to completed (mock provider).
-7. Check `/dashboard` for the totals.
+Run these files in order in the Supabase SQL Editor:
 
-The payout is **simulated**. No real money moves until a real provider is enabled.
+1. `supabase/migrations/0001_init.sql`
+2. `supabase/migrations/0002_payment_chain_and_halopesa.sql`
 
----
+The second migration adds chain binding and settlement idempotency to the earlier payment prototype. It does not create a production issuer ledger or reserve system. The additional issuer, redemption, API and webhook tables described in the architecture document still need to be implemented before live financial flows.
 
-## 9. Run all tests
+## Build and test the cTZS contract
+
+From the repository root:
 
 ```bash
-forge test -vv        # smart contract
-npm test              # backend + frontend
+cd contracts
+forge build
+forge test -vv
+forge fmt --check
 ```
 
----
+Install the pinned Solidity dependencies once, then build and test:
 
-## 10. Deploy the website (Vercel)
+```bash
+git submodule update --init contracts/lib/openzeppelin-contracts
+forge install foundry-rs/forge-std --no-git
+forge build
+forge test -vv
+```
 
-1. Push the repo to GitHub.
-2. At https://vercel.com click **Add New → Project** and import the repo.
-3. Paste every variable from `.env.local` into **Settings → Environment Variables**.
-4. Deploy.
+OpenZeppelin Contracts is pinned by the repository's submodule commit. CI checks out
+that submodule and installs Foundry's standard library before building and testing.
 
----
+### Deploy to Fuji only
 
-## 11. Going live later
+Set the following environment variables in your shell:
 
-- Mainnet (chain ID 43114, USDC `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`) only after an independent contract audit.
-- Real payouts: set `PAYOUT_PROVIDER=payin` or `kotani` only after you hold sandbox, then production, credentials and have read the provider's current API docs.
+- `CTZS_ADMIN` — test admin address.
+- `CTZS_ISSUER` — test issuer address.
+- `CTZS_REDEMPTION_OPERATOR` — test redemption operator address.
+- `CTZS_PAUSER` — test pauser address.
 
----
+Import a throwaway deployer key into Foundry's encrypted keystore; do not use a raw private key in shell history:
 
-## Troubleshooting
+```bash
+cast wallet import crop-fuji-deployer --interactive
+forge script script/DeployCTZSToken.s.sol:DeployCTZSToken --rpc-url fuji --account crop-fuji-deployer --broadcast
+```
 
-| Error | Fix |
-|-------|-----|
-| `forge: command not
+The script rejects networks other than Fuji. It creates a test contract only. It does not create, custody, attest or redeem TZS reserves. Never deploy this contract to mainnet as a real stablecoin without completing the issuer, reserve, legal, operational and security requirements.
 
----
+## Validate the application
 
-## Multi-chain and cTZS development status
+From the repository root:
 
-See [the implementation blueprint](docs/architecture/IMPLEMENTATION_BLUEPRINT.md) for the architecture, API/data model, cross-chain routing strategy, wallet plan, Tanzania payout plan (including HaloPesa), mobile-first frontend, reliability controls and delivery checklist.
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build
+```
 
-**Important development boundaries:**
-- The payment checkout and server-side receipt verifier are still Avalanche Fuji-only.
-- Polygon Amoy and BNB testnet are configured for EVM wallet connection, not enabled payment settlement.
-- Solana is in the architecture/registry only; a separate Solana wallet and SPL-token adapter is still required.
-- cTZS is a non-redeemable test token for testnets only. It is not backed by TZS and must not be used for real payments.
-- HaloPesa is available in the simulated destination list only. A real payout adapter requires a contracted provider, sandbox credentials and successful end-to-end tests.
-- No production funds or real customer payouts should be enabled from this branch.
+From `contracts/`:
+
+```bash
+forge build
+forge test -vv
+forge fmt --check
+```
+
+A successful build or test suite is not a security audit. Review all dependency advisories, contract permissions, provider behavior, database policies and deployment settings before any public release.
+
+## Security and launch policy
+
+- No real customer funds on testnet or mock providers.
+- No client-side minting or privileged contract calls.
+- Never mint from screenshots, unverified SMS or unauthenticated webhooks.
+- Mint only after deposit reconciliation and issuer reserve checks.
+- Burn only after confirmed fiat payout; ambiguous outcomes go to manual review.
+- Use idempotency keys and unique provider event IDs for every money-moving workflow.
+- Separate issuer, burner, pauser and admin roles.
+- Use multisig administration, hardware-backed signing, monitoring, pause drills and incident response.
+- Bridge only supported Avalanche networks and use audited official bridge components.
+- Complete legal review, independent reserve assurance and independent smart-contract/backend/bridge audits before mainnet or real-value launch.
+
+## License
+
+Add the project's chosen license before distributing or accepting external contributions.

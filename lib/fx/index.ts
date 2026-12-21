@@ -1,5 +1,5 @@
 export interface FxQuote {
-  sourceCurrency: "USDC"; targetCurrency: "TZS" | "KES";
+  sourceCurrency: string; targetCurrency: "TZS" | "KES";
   rate: number; provider: string; isMock: boolean;
   createdAt: string; expiresAt: string;
 }
@@ -19,11 +19,11 @@ export function getFxProvider(): FxProvider {
   throw new Error(`FX provider "${p}" is not implemented. Add an adapter in lib/fx.`);
 }
 
-export async function createQuote(target: "TZS" | "KES"): Promise<FxQuote> {
+export async function createQuote(target: "TZS" | "KES", sourceCurrency = "USDC"): Promise<FxQuote> {
   const prov = getFxProvider();
   const { rate, isMock } = await prov.getRate(target);
   const now = Date.now();
-  return { sourceCurrency: "USDC", targetCurrency: target, rate, provider: prov.name, isMock,
+  return { sourceCurrency, targetCurrency: target, rate, provider: prov.name, isMock,
     createdAt: new Date(now).toISOString(), expiresAt: new Date(now + QUOTE_TTL_MS).toISOString() };
 }
 
