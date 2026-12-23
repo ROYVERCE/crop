@@ -9,7 +9,7 @@ const pillars = [
 const steps = [
   { number: "01", title: "Connect", body: "A wallet or application starts a payment through a supported CROP integration." },
   { number: "02", title: "Settle on-chain", body: "The transaction is verified on the configured Avalanche network." },
-  { number: "03", title: "Deliver locally", body: "A licensed, integrated payout partner can deliver local currency when that service is available." },
+  { number: "03", title: "Receive", body: "The recipient receives test cTZS directly in their wallet." },
 ];
 
 export default function Home() {
@@ -71,7 +71,7 @@ export default function Home() {
 
       <section className="flow-section section-pad">
         <div className="section-kicker">04 / HOW IT CAN WORK</div>
-        <div className="section-heading-row"><h2>From digital value<br />to local delivery.</h2><p>The intended payment journey. Real-world payout depends on regulated partners and completed integrations.</p></div>
+        <div className="section-heading-row"><h2>From digital value<br />to another wallet.</h2><p>Send and receive test cTZS on Avalanche Fuji.</p></div>
         <div className="flow-track">{steps.map((step, index) => <article className="flow-step" key={step.number}><div className="flow-top"><span>{step.number}</span>{index < 2 && <i />}</div><h3>{step.title}</h3><p>{step.body}</p></article>)}</div>
       </section>
 

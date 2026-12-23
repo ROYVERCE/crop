@@ -34,7 +34,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <a href="/#vision">Infrastructure</a>
                 <a href="/#roadmap">Roadmap</a>
                 <Link href="/wallet">Wallet</Link>
-                <Link href="/dashboard">Network</Link>
               </div>
               <div className="nav-actions">
                 <div className="wallet-connect"><ConnectButton showBalance={false} chainStatus="icon" accountStatus={{ smallScreen: "avatar", largeScreen: "address" }} /></div>
@@ -47,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="footer-main">
               <div className="footer-brand"><Link href="/" className="brand-lockup"><img src="/crop-mark.svg" alt="" width={34} height={34} /><span className="brand-word">CROP<small>PAYMENT INFRASTRUCTURE</small></span></Link><p>Local money. Global rails.<br />Building from Tanzania. 🇹🇿</p></div>
               <div className="footer-column"><strong>Explore</strong><a href="/#vision">Our vision</a><a href="/#vision">Infrastructure</a><a href="/#roadmap">Roadmap</a></div>
-              <div className="footer-column"><strong>Develop</strong><Link href="/create">Test payment</Link><Link href="/dashboard">Network status</Link><a href="https://github.com/ROYVERCE/crop" target="_blank" rel="noreferrer">GitHub ↗</a></div>
+              <div className="footer-column"><strong>Develop</strong><Link href="/create">Request cTZS</Link><Link href="/wallet">Wallet</Link><a href="https://github.com/ROYVERCE/crop" target="_blank" rel="noreferrer">GitHub ↗</a></div>
               <div className="footer-column"><strong>Network</strong><a href="https://www.avax.network/" target="_blank" rel="noreferrer">Avalanche ↗</a><span>Avalanche Fuji testnet</span><span>cTZS · In development</span></div>
             </div>
             <div className="footer-bottom"><span>© {new Date().getFullYear()} CROP. All rights reserved.</span><span>Founded by Clever Philimoni · Tanzania</span><span>Testnet only · No real-money payouts</span></div>

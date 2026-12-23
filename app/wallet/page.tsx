@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { erc20Abi, formatUnits, isAddress, parseUnits } from "viem";
 import { useAccount, useBalance, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
@@ -15,6 +15,11 @@ export default function Wallet() {
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    setTo(q.get("to") ?? "");
+    setAmount(q.get("amount") ?? "");
+  }, []);
   const avax = useBalance({ address, chainId: FUJI });
   const token = useReadContract({ address: TOKEN, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId: FUJI, query: { enabled: !!address && !!TOKEN, refetchInterval: 5000 } });
   const { writeContract, data: hash, isPending, error } = useWriteContract();
