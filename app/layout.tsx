@@ -26,13 +26,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <header className="site-header">
             <nav className="site-nav" aria-label="Main navigation">
               <Link href="/" className="brand-lockup" aria-label="CROP home">
-                <span className="brand-symbol">C<span>.</span></span>
+                <img src="/crop-mark.svg" alt="" width={34} height={34} />
                 <span className="brand-word">CROP<small>PAYMENT INFRASTRUCTURE</small></span>
               </Link>
               <div className="nav-links">
                 <a href="/#vision">Vision</a>
                 <a href="/#vision">Infrastructure</a>
                 <a href="/#roadmap">Roadmap</a>
+                <Link href="/wallet">Wallet</Link>
                 <Link href="/dashboard">Network</Link>
               </div>
               <div className="nav-actions">
@@ -44,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main>{children}</main>
           <footer className="site-footer">
             <div className="footer-main">
-              <div className="footer-brand"><Link href="/" className="brand-lockup"><span className="brand-symbol">C<span>.</span></span><span className="brand-word">CROP<small>PAYMENT INFRASTRUCTURE</small></span></Link><p>Local money. Global rails.<br />Building from Tanzania. 🇹🇿</p></div>
+              <div className="footer-brand"><Link href="/" className="brand-lockup"><img src="/crop-mark.svg" alt="" width={34} height={34} /><span className="brand-word">CROP<small>PAYMENT INFRASTRUCTURE</small></span></Link><p>Local money. Global rails.<br />Building from Tanzania. 🇹🇿</p></div>
               <div className="footer-column"><strong>Explore</strong><a href="/#vision">Our vision</a><a href="/#vision">Infrastructure</a><a href="/#roadmap">Roadmap</a></div>
               <div className="footer-column"><strong>Develop</strong><Link href="/create">Test payment</Link><Link href="/dashboard">Network status</Link><a href="https://github.com/ROYVERCE/crop" target="_blank" rel="noreferrer">GitHub ↗</a></div>
               <div className="footer-column"><strong>Network</strong><a href="https://www.avax.network/" target="_blank" rel="noreferrer">Avalanche ↗</a><span>Avalanche Fuji testnet</span><span>cTZS · In development</span></div>
