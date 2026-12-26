@@ -1,20 +1,20 @@
-.wl{background:radial-gradient(circle at 50% 0,#3a1218,#0f0d12 65%);color:#f5f3f7;padding:40px 16px 72px;min-height:80vh}
-.wl-card{max-width:400px;margin:auto;display:grid;gap:14px;background:#1c1a21;border:1px solid #302c37;border-radius:32px;padding:22px}
+.wl{background:radial-gradient(circle at 50% 0,#3b2225,#121214 65%);color:#f5f3f7;padding:40px 16px 72px;min-height:80vh}
+.wl-card{max-width:400px;margin:auto;display:grid;gap:14px;background:#1c1c20;border:1px solid #303036;border-radius:32px;padding:22px}
 .wl-top{display:flex;justify-content:space-between;align-items:center}
 .wl-balance{display:grid;justify-items:center;gap:4px;padding:14px 0}
 .wl-balance strong{font-size:42px;overflow-wrap:anywhere;text-align:center}
-.wl-balance span,.wl-note{color:#a9a3b3;font-size:13px;margin:0}
+.wl-balance span,.wl-note{color:#b4b4bb;font-size:13px;margin:0}
 .wl-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .wl button{font:inherit;cursor:pointer}
-.wl-tabs button{background:#27242e;color:#f5f3f7;border:0;border-radius:18px;padding:14px}
+.wl-tabs button{background:#2c2c31;color:#f5f3f7;border:0;border-radius:18px;padding:14px}
 .wl-tabs button[aria-pressed=true]{background:#3d1b22;color:#ff7b7c}
-.wl label{display:grid;gap:6px;font-size:13px;color:#a9a3b3}
-.wl input{width:100%;background:#27242e;border:1px solid transparent;border-radius:16px;padding:14px;color:#fff;font-size:16px}
-.wl input:focus{outline:2px solid #e84142}
-.wl-btn{background:#e84142;color:#fff;border:0;border-radius:999px;padding:15px;font-weight:700}
+.wl label{display:grid;gap:6px;font-size:13px;color:#b4b4bb}
+.wl input{width:100%;background:#2c2c31;border:1px solid transparent;border-radius:16px;padding:14px;color:#fff;font-size:16px}
+.wl input:focus{outline:2px solid #d9363e}
+.wl-btn{background:#d9363e;color:#fff;border:0;border-radius:999px;padding:15px;font-weight:700}
 .wl-btn:disabled{opacity:.4;cursor:not-allowed}
 .wl a{color:#ff7b7c;text-align:center;font-size:13px}
-.wl-address{font-family:ui-monospace,monospace;overflow-wrap:anywhere;background:#27242e;border-radius:16px;padding:14px;margin:0}
+.wl-address{font-family:ui-monospace,monospace;overflow-wrap:anywhere;background:#2c2c31;border-radius:16px;padding:14px;margin:0}
 .wl h1{font-size:22px;margin:0}
 .wl-card{box-shadow:0 30px 80px #0008;animation:rise .35s ease-out}
 .wl-btn{transition:transform .15s}
@@ -22,3 +22,7 @@
 .wl-qr{width:200px;margin:auto;border-radius:16px}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){.wl-card,.wl-btn{animation:none;transition:none}}
+.wl .wl-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.wl-actions button{background:#2c2c31;color:#b4b4bb;border:1px dashed #55555e;border-radius:16px;padding:10px 4px;font-size:12px}
+.wl summary{cursor:pointer}
+.wl details button{width:100%;margin-top:8px}

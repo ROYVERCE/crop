@@ -2,6 +2,17 @@
 Testnet wallet on Avalanche Fuji: sign in with Google, email or an external wallet; send, receive, request and convert test cTZS and USDC.
 **No real money. cTZS is not backed by shillings. Contracts are not audited.**
 
+## Pages
+| Path | What it does |
+|---|---|
+| `/` | Company landing page |
+| `/ctzs` | Token information, rules, terms, privacy; API docs coming soon |
+| `/wallet` | Send and receive cTZS and USDC, settings. Top up, withdraw and market are not built |
+| `/convert` | Test USDC and cTZS swap |
+| `/create` | Payment request link |
+
+Contact details are in `app/contact.ts`.
+
 ## Deploy on Vercel
 Add these under Settings → Environment Variables (Production and Preview), then redeploy.
 
@@ -25,3 +36,6 @@ Get AVAX at https://core.app/tools/testnet-faucet/ and USDC at https://faucet.ci
 
 ## Security
 Sign-in wallets are managed by Reown's embedded wallet service; CROP never sees or stores keys. There is no CROP database: balances and history live on chain.
+
+## Contact
+classicroykizzy@gmail.com · +255 614 303 771 · X @crop_bridge · Instagram @crop_network
