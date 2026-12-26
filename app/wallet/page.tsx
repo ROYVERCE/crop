@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { erc20Abi, formatUnits, isAddress, parseUnits } from "viem";
 import { useAccount, useBalance, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
-import "./wallet.css";
+import QRCode from "qrcode";
 
 const FUJI = 43113;
-const TOKEN = process.env.NEXT_PUBLIC_CTZS_ADDRESS as `0x${string}` | undefined;
+const TOKENS = {
+  cTZS: process.env.NEXT_PUBLIC_CTZS_ADDRESS as `0x${string}` | undefined,
+  USDC: "0x5425890298aed601595a70AB815c96711a31Bc65" as `0x${string}`,
+};
 
 export default function Wallet() {
   const { address, chainId } = useAccount();
@@ -15,6 +17,10 @@ export default function Wallet() {
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
   const [copied, setCopied] = useState(false);
+  const [symbol, setSymbol] = useState<keyof typeof TOKENS>("cTZS");
+  const [qr, setQr] = useState("");
+  const TOKEN = TOKENS[symbol];
+  useEffect(() => { if (address) QRCode.toDataURL(address, { margin: 2 }).then(setQr); }, [address]);
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     setTo(q.get("to") ?? "");
@@ -22,7 +28,7 @@ export default function Wallet() {
   }, []);
   const avax = useBalance({ address, chainId: FUJI });
   const token = useReadContract({ address: TOKEN, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId: FUJI, query: { enabled: !!address && !!TOKEN, refetchInterval: 5000 } });
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { writeContract, data: hash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash, chainId: FUJI });
 
   let units = 0n;
@@ -39,14 +45,15 @@ export default function Wallet() {
   return (
     <div className="wl">
       <div className="wl-card">
-        <div className="wl-top"><img src="/crop-mark.svg" alt="" width={32} height={32} /><ConnectButton showBalance={false} /></div>
-        {!address ? <p className="wl-note">Connect a wallet to see your test balances.</p>
+        <div className="wl-top"><img src="/crop-mark.svg" alt="" width={32} height={32} /><appkit-button balance="hide" /></div>
+        {!address ? <p className="wl-note">Sign in with Google, email or your own wallet to start.</p>
         : chainId !== FUJI ? <button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>Switch to Avalanche Fuji</button>
         : <>
           <div className="wl-balance">
-            <img src="/ctzs-coin.svg" alt="" width={64} height={64} />
+            <div className="wl-tabs">{(["cTZS", "USDC"] as const).map((s) => <button key={s} aria-pressed={symbol === s} disabled={busy} onClick={() => { setSymbol(s); setAmount(""); reset(); }}>{s}</button>)}</div>
+            {symbol === "cTZS" && <img src="/ctzs-coin.svg" alt="" width={64} height={64} />}
             <strong>{!TOKEN ? "Not set up" : token.data === undefined ? "…" : Number(formatUnits(balance, 6)).toLocaleString()}</strong>
-            <span>test cTZS, not backed by shillings</span>
+            <span>test {symbol}</span>
             <span>{avax.data ? Number(formatUnits(avax.data.value, 18)).toFixed(4) : "…"} test AVAX for gas</span>
           </div>
           <div className="wl-tabs">
@@ -54,13 +61,14 @@ export default function Wallet() {
           </div>
           {tab === "send" ? <>
             <label>Recipient address<input value={to} onChange={(e) => setTo(e.target.value.trim())} placeholder="0x…" /></label>
-            <label>Amount in cTZS<input value={amount} onChange={(e) => setAmount(e.target.value.trim())} inputMode="decimal" placeholder="0" /></label>
+            <label>Amount in {symbol}<input value={amount} onChange={(e) => setAmount(e.target.value.trim())} inputMode="decimal" placeholder="0" /></label>
             {to && !isAddress(to) && <p className="wl-note">That address is not valid.</p>}
             {units > balance && <p className="wl-note">That is more than your balance.</p>}
-            <button className="wl-btn" disabled={!ready} onClick={() => writeContract({ address: TOKEN!, abi: erc20Abi, functionName: "transfer", args: [to as `0x${string}`, units], chainId: FUJI })}>{busy ? "Sending…" : "Send cTZS"}</button>
+            <button className="wl-btn" disabled={!ready} onClick={() => writeContract({ address: TOKEN!, abi: erc20Abi, functionName: "transfer", args: [to as `0x${string}`, units], chainId: FUJI })}>{busy ? "Sending…" : `Send ${symbol}`}</button>
             <p className="wl-note" role="status">{status}</p>
             {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
           </> : <>
+            {qr && <img className="wl-qr" src={qr} alt="QR code of your address" />}
             <p className="wl-address">{address}</p>
             <button className="wl-btn" onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true))}>{copied ? "Copied" : "Copy address"}</button>
             <p className="wl-note">Only send Avalanche Fuji test tokens to this address.</p>
