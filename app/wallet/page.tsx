@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { erc20Abi, formatUnits, isAddress, parseUnits } from "viem";
 import { useAccount, useBalance, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import QRCode from "qrcode";
+import { useAppKit, useDisconnect } from "@reown/appkit/react";
 
 const FUJI = 43113;
 const TOKENS = {
@@ -19,6 +20,9 @@ export default function Wallet() {
   const [copied, setCopied] = useState(false);
   const [symbol, setSymbol] = useState<keyof typeof TOKENS>("cTZS");
   const [qr, setQr] = useState("");
+  const [soon, setSoon] = useState("");
+  const { open } = useAppKit();
+  const { disconnect } = useDisconnect();
   const TOKEN = TOKENS[symbol];
   useEffect(() => { if (address) QRCode.toDataURL(address, { margin: 2 }).then(setQr); }, [address]);
   useEffect(() => {
@@ -56,6 +60,8 @@ export default function Wallet() {
             <span>test {symbol}</span>
             <span>{avax.data ? Number(formatUnits(avax.data.value, 18)).toFixed(4) : "…"} test AVAX for gas</span>
           </div>
+          <div className="wl-actions">{["Top up", "Withdraw", "Market"].map((a) => <button key={a} onClick={() => setSoon(a)}>{a}<br />Soon</button>)}<button onClick={() => open({ view: "Account" })}>Account</button></div>
+          {soon && <p className="wl-note" role="status">{soon} is not available yet. Mobile money and card options will come later.</p>}
           <div className="wl-tabs">
             {(["send", "receive"] as const).map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "send" ? "Send" : "Receive"}</button>)}
           </div>
@@ -73,6 +79,11 @@ export default function Wallet() {
             <button className="wl-btn" onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true))}>{copied ? "Copied" : "Copy address"}</button>
             <p className="wl-note">Only send Avalanche Fuji test tokens to this address.</p>
           </>}
+          <details><summary>Settings</summary>
+            <p className="wl-note">Network: Avalanche Fuji (testnet)</p>
+            <p className="wl-note"><a href={`https://testnet.snowtrace.io/address/${address}`} target="_blank" rel="noreferrer">My transactions on the explorer</a></p>
+            <button className="wl-btn" onClick={() => disconnect()}>Disconnect wallet</button>
+          </details>
         </>}
       </div>
     </div>
