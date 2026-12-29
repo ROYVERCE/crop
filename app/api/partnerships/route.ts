@@ -10,7 +10,7 @@ const schema=z.object({
   type:z.string().trim().min(2).max(100),
   website:z.string().trim().max(300).optional().default(""),
   idea:z.string().trim().min(20).max(4000),
-  websiteTrap:z.string().max(0).optional().default(""),
+  websiteTrap:z.string().max(500).optional().default(""),
 });
 
 export async function POST(request:Request){
