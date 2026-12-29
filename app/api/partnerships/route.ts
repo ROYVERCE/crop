@@ -10,6 +10,7 @@ const schema=z.object({
   type:z.string().trim().min(2).max(100),
   website:z.string().trim().max(300).optional().default(""),
   idea:z.string().trim().min(20).max(4000),
+  consent:z.literal(true),
   websiteTrap:z.string().max(500).optional().default(""),
 });
 
@@ -28,6 +29,7 @@ export async function POST(request:Request){
       partnership_type:submission.type,
       website:submission.website||null,
       proposal:submission.idea,
+      consent_at:new Date().toISOString(),
     });
     if(error)throw error;
     return NextResponse.json({ok:true},{status:201,headers:{"Cache-Control":"no-store"}});
