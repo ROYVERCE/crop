@@ -11,9 +11,9 @@ CROP is an experimental blockchain payments project exploring payment infrastruc
 | `/` | Public landing page and project overview | Informational |
 | `/ctzs` | cTZS overview, token design, network, limitations and roadmap | Informational |
 | `/wallet` | Connect wallet, view test balances, send/receive supported test tokens | On-chain testnet actions |
-| `/convert` | Test USDC/cTZS conversion through the configured Fuji contract | Requires token and pool configuration |
-| `/create` | Create a pre-filled wallet link for a cTZS test transfer | Link generation only |
-| `/api/health` | Safe deployment-configuration summary | Configuration check only |
+| `/wallet/convert` | Test USDC/cTZS conversion through the configured Fuji contract | Requires token and pool configuration |
+| `/wallet/request` | Create a pre-filled wallet link for a cTZS test transfer | Link generation only |
+| `/api/health` | Safe deployment-configuration summary | Configuration check only |\n| `/signin` | Email/password, Google or external wallet access | Requires Supabase and Reown configuration |\n| `/about`, `/contact` | Public project information and contact details | Informational |\n| `/ctzs/documentation` | Full cTZS product and technical documentation | Informational |\n| `/api/waitlist` | Server-side launch waitlist signup | Requires Supabase migration and service role key |
 
 The interface includes English/Kiswahili switching and persistent dark/light themes. Social links in the footer open the CROP X and Instagram accounts or the contact email.
 
@@ -61,3 +61,27 @@ The wallet and cTZS prototype target Avalanche Fuji (chain ID 43113). Test AVAX 
 - X: https://x.com/crop_bridge
 - Instagram: https://www.instagram.com/crop_network/
 - Email: mailto:classicroykizzy@gmail.com
+
+
+## Wallet-first product experience
+
+The public home page explains CROP and the capabilities of the test wallet. The wallet is the primary app entry point. Conversion and payment requests are located under `/wallet/convert` and `/wallet/request`; the old `/convert` and `/create` routes redirect into the wallet.
+
+Authentication options:
+- Email and password: Supabase Auth.
+- Google: Supabase Google OAuth provider.
+- External EVM wallet: Reown AppKit / WalletConnect.
+
+Email/Google authentication is an application account. It does not create, import or custody an external blockchain wallet. Users must separately connect a compatible wallet to sign on-chain transactions. The wallet connection supports compatible EVM wallets exposed by Reown AppKit, not every wallet brand.
+
+### Supabase setup
+
+1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel.
+2. Set `SUPABASE_SERVICE_ROLE_KEY` as a server-only environment variable for waitlist writes. Never prefix this key with `NEXT_PUBLIC_`.
+3. Enable Email authentication in Supabase Auth.
+4. Enable Google under Supabase Auth providers and configure the Google OAuth client ID and secret in Supabase.
+5. Add `https://YOUR_DOMAIN/auth/callback` to the Supabase allowed redirect URLs.
+6. Apply `supabase/migrations/0003_waitlist.sql` to create the private waitlist table.
+7. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
+
+The cTZS guide is available in [docs/CTZS.md](docs/CTZS.md) and on the website at `/ctzs/documentation`.
