@@ -287,3 +287,5 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 main>div{animation:crop-route-enter .5s ease both}
 @keyframes crop-route-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){main>div{animation:none!important}}
+
+.partner-consent{grid-column:1/-1;display:flex!important;grid-template-columns:18px 1fr;align-items:flex-start;gap:11px!important;color:var(--muted)!important;font-size:11px!important;font-weight:400!important;line-height:1.6}.partner-consent input{width:16px;height:16px;min-width:16px;margin:2px 0 0;accent-color:var(--accent)}
