@@ -62,7 +62,7 @@ export default function Convert() {
   return (
     <div className="wl"><div className="wl-card">
       <div className="wl-top"><h1>{t("convertTitle")}</h1><appkit-button balance="hide" /></div>
-      <label>{t("youPay")} ({buying ? "USDC" : "cTZS"}), {t("walletTitle")} {address ? show(balance) : "…"}
+      <label>{t("youPay")} ({buying ? "USDC" : "cTZS"}), {t("balance")}: {address ? show(balance) : "…"}
         <input value={amount} inputMode="decimal" placeholder="0" disabled={busy} onChange={(e) => setAmount(e.target.value.trim())} />
       </label>
       <button className="wl-btn" aria-label="Swap direction" disabled={busy} onClick={() => { setBuying(!buying); setAmount(""); setStatus(""); setHash(""); }}>⇅</button>
@@ -71,7 +71,7 @@ export default function Convert() {
       {problem && <p className="wl-note">{problem}</p>}
       {address && chainId !== FUJI
         ? <button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>{t("switchNetwork")}</button>
-        : <button className="wl-btn" disabled={!address || busy || out === 0n || !!problem} onClick={convert}>{busy ? "Working…" : "Convert"}</button>}
+        : <button className="wl-btn" disabled={!address || busy || out === 0n || !!problem} onClick={convert}>{busy ? t("working") : t("convertAction")}</button>}
       <p className="wl-note" role="status">{status}</p>
       {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">{t("viewExplorer")}</a>}
     </div></div>
