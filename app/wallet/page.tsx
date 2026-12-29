@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { erc20Abi, formatUnits, isAddress, parseUnits } from "viem";
 import { useAccount, useBalance, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import QRCode from "qrcode";
@@ -52,7 +53,7 @@ export default function Wallet() {
     <div className="wl">
       <div className="wl-card">
         <div className="wl-top"><img src="/crop-mark.svg" alt="" width={32} height={32} /><appkit-button balance="hide" /></div>
-        {!address ? <p className="wl-note">{t("walletIntro")}</p>
+        {!address ? <><p className="wl-note">{t("walletIntro")}</p><Link className="wl-btn" href="/signin">{t("connect")} / Sign in ↗</Link><p className="wl-note">Email and Google accounts are separate from external wallet custody. Connect a wallet to send on-chain assets.</p></>
         : chainId !== FUJI ? <button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>{t("switchNetwork")}</button>
         : <>
           <div className="wl-balance">
@@ -62,6 +63,7 @@ export default function Wallet() {
             <span>{t("testWord")} {symbol}</span>
             <span>{avax.data ? Number(formatUnits(avax.data.value, 18)).toFixed(4) : "…"} {t("testAvax")}</span>
           </div>
+          <div className="wallet-tools"><Link href="/wallet/convert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4 4-4-4 4-4"/></svg><span>{t("convertTitle")}</span></Link><Link href="/wallet/request"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><span>{t("requestTitle")}</span></Link></div>
           <div className="wl-actions">{[[t("topup"),"topup"],[t("withdraw"),"withdraw"],[t("market"),"market"]].map(([label,key]) => <button key={key} onClick={() => setSoon(label)}>{label}<br />—</button>)}<button onClick={() => open({ view: "Account" })}>{t("account")}</button></div>
           {soon && <p className="wl-note" role="status">{soon}: {t("notAvailable")}</p>}
           <div className="wl-tabs">

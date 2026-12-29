@@ -1,0 +1,19 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAppKit } from "@reown/appkit/react";
+import { getSupabaseBrowserClient } from "../auth-client";
+import { useSite } from "../site";
+export default function SignIn(){
+ const {language}=useSite();const sw=language==="sw";const router=useRouter();const {open}=useAppKit();
+ const [mode,setMode]=useState<"signin"|"signup">("signin");const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [show,setShow]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+ async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const supabase=getSupabaseBrowserClient();const result=mode==="signin"?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/auth/callback"}});if(result.error)throw result.error;if(mode==="signup"&&!result.data.session){setMessage(sw?"Angalia barua pepe yako ili kuthibitisha akaunti.":"Check your email to confirm your account.");}else router.push("/wallet");}catch(err){setMessage((err as Error).message);}finally{setBusy(false);}}
+ async function google(){try{setBusy(true);const s=getSupabaseBrowserClient();const {error}=await s.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/auth/callback"}});if(error)throw error;}catch(e){setMessage((e as Error).message);setBusy(false);}}
+ return <div className="wl auth-shell"><div className="wl-card auth-card"><span className="eyebrow">CROP / ACCOUNT ACCESS</span><h1>{sw?"Karibu CROP":"Welcome to CROP"}</h1><p className="wl-note">{sw?"Chagua njia ya kuingia kwenye pochi yako.":"Choose how you want to access your wallet."}</p>
+ <form onSubmit={submit}><label>{sw?"Barua pepe":"Email"}<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>{sw?"Nenosiri":"Password"}<div className="password-wrap"><input type={show?"text":"password"} autoComplete={mode==="signin"?"current-password":"new-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" onClick={()=>setShow(!show)}>{show?(sw?"Ficha":"Hide"):(sw?"Onyesha":"Show")}</button></div></label><button className="wl-btn" disabled={busy}>{busy?(sw?"Inasubiri…":"Please wait…"):(mode==="signin"?(sw?"Ingia kwa barua pepe":"Sign in with email"):(sw?"Tengeneza akaunti":"Create account"))}</button></form>
+ <div className="auth-switch"><span>{mode==="signin"?(sw?"Huna akaunti?":"New to CROP?"):(sw?"Una akaunti tayari?":"Already have an account?")}</span><button onClick={()=>{setMode(mode==="signin"?"signup":"signin");setMessage("");}}>{mode==="signin"?(sw?"Jisajili":"Sign up"):(sw?"Ingia":"Sign in")}</button></div>
+ <div className="auth-divider"><span>OR</span></div><button className="wl-btn secondary-auth" disabled={busy} onClick={google}><span>G</span>{sw?"Endelea na Google":"Continue with Google"}</button><button className="wl-btn secondary-auth" disabled={busy} onClick={()=>open({view:"Connect"})}><span>◇</span>{sw?"Unganisha pochi ya crypto":"Connect a crypto wallet"}</button>
+ {message&&<p className="wl-note" role="status">{message}</p>}<p className="wl-note auth-legal">{sw?"Kwa kuendelea, tumia pochi unayoimiliki. CROP haitakuomba seed phrase yako.":"Use a wallet you control. CROP will never ask for your seed phrase."}</p><Link className="auth-back" href="/">← {sw?"Rudi mwanzo":"Back to home"}</Link>
+ </div></div>
+}
