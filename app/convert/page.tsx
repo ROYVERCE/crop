@@ -73,7 +73,7 @@ export default function Convert() {
         ? <button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>{t("switchNetwork")}</button>
         : <button className="wl-btn" disabled={!address || busy || out === 0n || !!problem} onClick={convert}>{busy ? "Working…" : "Convert"}</button>}
       <p className="wl-note" role="status">{status}</p>
-      {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
+      {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">{t("viewExplorer")}</a>}
     </div></div>
   );
 }
