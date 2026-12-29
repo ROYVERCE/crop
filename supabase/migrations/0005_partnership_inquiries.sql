@@ -8,6 +8,7 @@ create table if not exists public.partnership_inquiries (
   partnership_type text not null,
   website text,
   proposal text not null check (char_length(proposal) between 20 and 4000),
+  consent_at timestamptz not null default now(),
   status text not null default 'new' check (status in ('new','reviewing','contacted','accepted','declined','archived')),
   created_at timestamptz not null default now()
 );
