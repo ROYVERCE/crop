@@ -90,3 +90,38 @@ Before representing cTZS as a real TZS-backed digital asset, CROP would need:
 - Independent smart-contract, infrastructure and operational security reviews.
 - Incident response, key management, business continuity and customer support.
 - Clear fees, risk disclosures and public reporting.
+
+
+## 13. Cross-border payments: proposed direction
+
+CROP is exploring cross-border payment infrastructure that may connect familiar local funding methods with blockchain-based settlement and authorised local-currency payout. The intended experience is straightforward: a sender funds a transfer in one country, the transfer is quoted and checked, settlement takes place through an approved design, and the recipient receives local currency through a licensed partner in the destination country. This is a roadmap direction only; it is not a live remittance product.
+
+A future payment corridor would need the following stages:
+
+1. **Sender funding:** onboard and identify the sender as required, disclose the total fee and FX rate, then collect funds through an authorised bank or mobile-money provider.
+2. **Quote and checks:** validate source and destination currencies, recipient details, transaction limits, quote expiry, KYC requirements and sanctions screening before accepting the payment.
+3. **Settlement:** use a legally reviewed liquidity and settlement arrangement. An on-chain transfer may be part of the process, but blockchain settlement alone does not provide a licence, FX liquidity, custody safeguards or local payout.
+4. **Destination payout:** convert into the recipient currency through an authorised provider and pay to a supported bank account or mobile-money wallet after settlement confirmation.
+5. **Reconciliation and support:** connect the sender's funding reference, settlement transaction and payout reference; provide status updates, receipts, exception handling, refunds and dispute support.
+
+Before launching any corridor, CROP must establish responsible legal entities, licensed partners at both ends, safeguarding and custody arrangements, reliable liquidity, transparent pricing, AML/CFT and fraud controls, data protection, reconciliation, customer support, business continuity and independent security/legal reviews for every market.
+
+**Current limitation:** CROP does not currently accept real remittance funds, perform live FX conversion, connect to M-Pesa or bank payout rails, or redeem cTZS. The app remains an Avalanche Fuji testnet prototype. Do not send real funds to the test contracts.
+
+## 14. Current Fuji contract configuration
+
+The following public addresses were supplied for the Fuji deployment. Confirm their bytecode, verified source, expected ABI and deployed network before use. These values belong in the deployment environment and `.env.local` for local testing:
+
+- cTZS test token (`NEXT_PUBLIC_CTZS_ADDRESS`): `0x0357d6052749457223700028b0870908865AAd10`
+- Conversion contract (`NEXT_PUBLIC_CONVERSION_CONTRACT_ADDRESS`): `0xC36915509a63Cd9986496574537c4Bd92e5103DE`
+- Network: Avalanche Fuji C-Chain, chain ID 43113.
+
+## 15. Wallet identity and merchant sandbox status
+
+The Fuji wallet and token foundation is deployed. The active development focus is wallet identity and the merchant sandbox. This includes verified payment handles, merchant onboarding, payment intents, checkout testing, API access, signed webhooks and reliable settlement records. These are in-progress development areas; they should not be represented as a production merchant payment service until the end-to-end flows, security controls and operational support are complete.
+
+## 16. Partnership enquiries
+
+The website's `/contact` page collects structured partnership proposals, including contact name, work email, organisation, role, partnership area and a description of the proposed collaboration. Submissions are stored in the private Supabase table `partnership_inquiries` and can be reviewed in the Supabase Table Editor. The status field supports a basic review pipeline (`new`, `reviewing`, `contacted`, `accepted`, `declined`, `archived`).
+
+Apply `supabase/migrations/0005_partnership_inquiries.sql` after migrations 0003 and 0004. The API writes through the server-side Supabase service-role client; no public table read policy is created. Before opening the form to significant public traffic, add durable rate limiting, spam controls, a published privacy notice and an internal access policy for staff reviewing submissions.
