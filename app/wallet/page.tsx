@@ -62,10 +62,10 @@ export default function Wallet() {
             <span>test {symbol}</span>
             <span>{avax.data ? Number(formatUnits(avax.data.value, 18)).toFixed(4) : "…"} test AVAX for gas</span>
           </div>
-          <div className="wl-actions">{[[t("topup"),"topup"],[t("withdraw"),"withdraw"],[t("market"),"market"]].map(([label,key]) => <button key={key} onClick={() => setSoon(label)}>{label}<br />—</button>)}<button onClick={() => open({ view: "Account" })}>Account</button></div>
+          <div className="wl-actions">{[[t("topup"),"topup"],[t("withdraw"),"withdraw"],[t("market"),"market"]].map(([label,key]) => <button key={key} onClick={() => setSoon(label)}>{label}<br />—</button>)}<button onClick={() => open({ view: "Account" })}>{t("account")}</button></div>
           {soon && <p className="wl-note" role="status">{soon}: {t("notAvailable")}</p>}
           <div className="wl-tabs">
-            {(["send", "receive"] as const).map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "send" ? t("send") : t("receive")}</button>)}
+            {(["send", "receive"] as const).map((tabName) => <button key={tabName} aria-pressed={tab === tabName} onClick={() => setTab(tabName)}>{tabName === "send" ? t("send") : t("receive")}</button>)}
           </div>
           {tab === "send" ? <>
             <label>{t("recipient")}<input value={to} onChange={(e) => setTo(e.target.value.trim())} placeholder="0x…" /></label>
