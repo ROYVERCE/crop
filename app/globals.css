@@ -280,3 +280,10 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 @media(prefers-reduced-motion:reduce){
  .page-shell>section,.info-page>section,.info-page>.doc-section{animation:none!important}
 }
+
+
+/* Contract address wrapping and consistent route entrance */
+.contract-address{overflow-wrap:anywhere;word-break:break-word;font-size:11px!important}
+main>div{animation:crop-route-enter .5s ease both}
+@keyframes crop-route-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){main>div{animation:none!important}}
