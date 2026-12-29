@@ -1,41 +1,63 @@
 # CROP
-Testnet wallet on Avalanche Fuji: sign in with Google, email or an external wallet; send, receive, request and convert test cTZS and USDC.
-**No real money. cTZS is not backed by shillings. Contracts are not audited.**
 
-## Pages
-| Path | What it does |
-|---|---|
-| `/` | Company landing page |
-| `/ctzs` | Token information, rules, terms, privacy; API docs coming soon |
-| `/wallet` | Send and receive cTZS and USDC, settings. Top up, withdraw and market are not built |
-| `/convert` | Test USDC and cTZS swap |
-| `/create` | Payment request link |
+CROP is an experimental blockchain payments project exploring payment infrastructure for Tanzania and Africa. The current web app is a **testnet prototype on Avalanche Fuji**.
 
-Contact details are in `app/contact.ts`.
+> **Important:** cTZS in this repository is a test token. It has no monetary value, is not backed by TZS reserves and cannot be redeemed for Tanzanian shillings. FX and payout providers are mock-only. Do not send real funds.
 
-## Deploy on Vercel
-Add these under Settings → Environment Variables (Production and Preview), then redeploy.
+## Web application
 
-| Name | Value |
-|---|---|
-| NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID | Project ID from https://dashboard.reown.com |
-| NEXT_PUBLIC_CTZS_ADDRESS | Your deployed cTZS test token |
-| NEXT_PUBLIC_CONVERSION_CONTRACT_ADDRESS | Your deployed CROPConvert |
+| Route | Purpose | Current state |
+| --- | --- | --- |
+| `/` | Public landing page and project overview | Informational |
+| `/ctzs` | cTZS overview, token design, network, limitations and roadmap | Informational |
+| `/wallet` | Connect wallet, view test balances, send/receive supported test tokens | On-chain testnet actions |
+| `/convert` | Test USDC/cTZS conversion through the configured Fuji contract | Requires token and pool configuration |
+| `/create` | Create a pre-filled wallet link for a cTZS test transfer | Link generation only |
+| `/api/health` | Safe deployment-configuration summary | Configuration check only |
 
-All three are public values. Never add a private key or recovery phrase.
+The interface includes English/Kiswahili switching and persistent dark/light themes. Social links in the footer open the CROP X and Instagram accounts or the contact email.
 
-In the Reown dashboard: add your Vercel address to the allowed domains, and enable Email and Google under the wallet features.
+## Backend status — read before assuming production readiness
 
-## Contracts (Remix, compiler 0.8.24, Fuji)
-1. Deploy `contracts/src/CTZSTestToken.sol` with your address.
-2. Deploy `contracts/src/CROPConvert.sol` with USDC `0x5425890298aed601595a70AB815c96711a31Bc65` and your cTZS address.
-3. `mint` cTZS to the converter to fill the pool.
+The repository contains Supabase migrations and server-side helper modules for payment links, FX quotes, chain verification and payout settlement. However, the current `main` application does **not** include the API route handlers needed to expose the full payment-link, quote, prepare, confirm, webhook and settlement flows. Those helpers must not be treated as a working production backend.
 
-## Test
-Get AVAX at https://core.app/tools/testnet-faucet/ and USDC at https://faucet.circle.com (Avalanche Fuji). Sending needs AVAX for gas, including from Google and email wallets.
+`GET /api/health` reports whether selected deployment variables are present. It does not verify live contract bytecode, prove a successful transaction, check reserve backing or test a mobile-money provider. The current FX and payout implementations are simulated.
 
-## Security
-Sign-in wallets are managed by Reown's embedded wallet service; CROP never sees or stores keys. There is no CROP database: balances and history live on chain.
+## Development
 
-## Contact
-classicroykizzy@gmail.com · +255 614 303 771 · X @crop_bridge · Instagram @crop_network
+Requirements: Node.js 22 and npm.
+
+```bash
+npm ci
+npm run dev
+npm run typecheck
+npm test
+npm run build
+cd contracts && forge test -vv
+```
+
+## Environment
+
+Copy `.env.example` to `.env.local` and configure the testnet values you actually use. Never commit private keys, seed phrases, Supabase service-role keys or provider secrets. Keep service-role and encryption keys server-only.
+
+Important public settings:
+- `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`
+- `NEXT_PUBLIC_CTZS_ADDRESS`
+- `NEXT_PUBLIC_CONVERSION_CONTRACT_ADDRESS`
+
+Server settings:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `PHONE_ENCRYPTION_KEY`
+- `PAYOUT_PROVIDER=mock`
+- `FX_PROVIDER=mock`
+
+## Network and safety
+
+The wallet and cTZS prototype target Avalanche Fuji (chain ID 43113). Test AVAX is used for gas. Confirm the selected network and contract addresses before sending test tokens. Blockchain transfers are generally irreversible.
+
+## Contact and social
+
+- X: https://x.com/crop_bridge
+- Instagram: https://www.instagram.com/crop_network/
+- Email: mailto:classicroykizzy@gmail.com

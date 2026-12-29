@@ -10,11 +10,10 @@ const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "missing-p
 const adapter = new WagmiAdapter({ projectId, networks: [avalancheFuji], ssr: true });
 createAppKit({
   adapters: [adapter], projectId, networks: [avalancheFuji], defaultNetwork: avalancheFuji,
-  metadata: { name: "CROP", description: "Testnet wallet for cTZS and USDC", url: "https://crop-git-main-royverces-projects.vercel.app", icons: [] },
+  metadata: { name: "CROP", description: "Testnet wallet for cTZS and USDC", url: "https://crop-ctzs.vercel.app", icons: ["https://crop-ctzs.vercel.app/crop-mark.svg"] },
   features: { email: true, socials: ["google"], analytics: false, swaps: false, onramp: false },
   themeMode: "dark", themeVariables: { "--w3m-accent": "#E84142" },
 });
-
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [qc] = useState(() => new QueryClient());
   return <WagmiProvider config={adapter.wagmiConfig}><QueryClientProvider client={qc}>{children}</QueryClientProvider></WagmiProvider>;

@@ -1,21 +1,33 @@
-import Link from "next/link";
+"use client";
 
-const sections = [
-  ["what", "What is cTZS?", ["A test token on Avalanche Fuji, with 6 decimals.", "It is designed to explore a digital Tanzanian shilling. Today it has no value and is not backed by or redeemable for shillings."]],
-  ["rules", "Token rules", ["Only the token owner can create new cTZS. Holders can burn their own.", "Conversion uses a fixed test rate set by the owner, not a market rate, and is limited to what the pool holds."]],
-  ["terms", "Terms of use", ["This is an experimental service, offered as is. It may change, stop or be reset.", "Do not send real funds or mainnet assets. Do not buy or sell test tokens. You are responsible for your wallet, and blockchain transfers cannot be reversed."]],
-  ["privacy", "Privacy", ["Wallet addresses and transactions are public on the blockchain.", "Email and Google sign-in are handled by Reown, and the site is hosted by Vercel. Both process data under their own policies. CROP runs no user database for this app."]],
-  ["api", "API documentation", ["Coming soon."]],
-] as const;
+import Link from "next/link";
+import { useSite } from "../site";
 
 export default function Ctzs() {
-  return (
-    <div className="land doc">
-      <img src="/ctzs-coin.svg" alt="cTZS coin" width={96} height={96} />
-      <h1>cTZS</h1>
-      <nav>{sections.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}</nav>
-      {sections.map(([id, title, lines]) => <section key={id} id={id}><h2>{title}</h2>{lines.map((l) => <p key={l}>{l}</p>)}</section>)}
-      <div className="cta"><Link href="/wallet">Open wallet</Link></div>
-    </div>
-  );
+  const { language, t } = useSite();
+  const sw = language === "sw";
+  const sections = sw ? [
+    ["overview", "cTZS ni nini?", "cTZS ni tokeni ya majaribio ya ERC-20 inayotumika kwenye Avalanche Fuji. Imeundwa kuchunguza namna tokeni ya kidijitali inayolenga kuwakilisha thamani ya shilingi ya Tanzania inaweza kufanya kazi ndani ya mfumo wa malipo.", "Muhimu: cTZS ya sasa si shilingi ya kidijitali inayoungwa mkono na akiba. Haina thamani ya fedha na haiwezi kubadilishwa au kukombolewa kuwa TZS."],
+    ["how", "Inavyofanya kazi", "Tokeni inakaa kwenye blockchain ya Avalanche Fuji. Pochi inayooana inaweza kuonyesha salio, kutuma na kupokea tokeni. Programu ya majaribio ya ubadilishaji inaweza kutumia kiwango cha majaribio kilichowekwa kwenye mkataba.", "Kiwango hicho si bei ya soko, si kiwango cha benki wala ahadi ya kubadilisha fedha halisi."],
+    ["technology", "Teknolojia na mtandao", "cTZS inatumia kiwango cha ERC-20 na imeundwa kwa matumizi ya Avalanche C-Chain. Mazingira ya sasa ni Fuji Testnet, ambayo hutumia tokeni za majaribio na AVAX ya majaribio kulipia ada za mtandao.", "Uhamisho wa blockchain hauwezi kurudishwa kwa urahisi. Hakikisha anwani na mtandao kabla ya kuthibitisha muamala."],
+    ["features", "Vipengele vya sasa", "• Kuonyesha salio la tokeni kwenye pochi • Kutuma na kupokea tokeni za majaribio • Kuonyesha anwani ya pochi na QR code • Jaribio la kubadilisha USDC ya testnet na cTZS pale mikataba inapowekwa • Kuangalia miamala kwenye blockchain explorer", "Vipengele vinaweza kutopatikana ikiwa anwani za mikataba au mipangilio ya testnet haijawekwa."],
+    ["future", "Mwelekeo wa baadaye", "Hatua zinazochunguzwa ni API ya watengenezaji, payment intents, malipo ya merchant, webhooks, reconciliation, ufuatiliaji wa akiba na ushirikiano wa malipo ya benki na mobile money.", "Huduma za TZS halisi zitahitaji taasisi inayowajibika kutoa tokeni, akiba halisi inayothibitishwa, washirika wa kifedha, mfumo wa ukombozi, usalama na vibali vinavyohitajika. Hakuna kati ya haya kinachothibitishwa na tokeni ya testnet."],
+    ["safety", "Usalama na uwazi", "Usitoe seed phrase au private key yako kwa mtu yeyote. CROP haihitaji seed phrase yako. Tumia tu AVAX na tokeni za majaribio kwenye Avalanche Fuji.", "Usitume fedha halisi, USDC ya mainnet au tokeni nyingine za thamani kwenye anwani za majaribio. Miamala ya blockchain haiwezi kurejeshwa na CROP haiwezi kuirejesha."],
+    ["faq", "Maswali yanayoulizwa mara kwa mara", "Je, cTZS ni stablecoin halisi? Hapana. Ni tokeni ya majaribio isiyo na thamani na isiyoungwa mkono na akiba ya TZS. Je, naweza kuikomboa kuwa shilingi? Hapana. Je, naweza kuitumia kulipia bidhaa? Hapana, si kwa sasa. Je, ni mtandao gani? Avalanche Fuji Testnet."],
+  ] : [
+    ["overview", "What is cTZS?", "cTZS is an experimental ERC-20 token deployed for testing on Avalanche Fuji. It explores how a digital token intended to represent Tanzanian shilling value could work within a payment system.", "Important: today's cTZS is not a digital shilling backed by reserves. It has no monetary value and cannot be exchanged or redeemed for TZS."],
+    ["how", "How it works", "The token lives on the Avalanche Fuji blockchain. A compatible wallet can display balances and send or receive the token. The prototype conversion flow can use a test rate configured in the smart contract.", "That rate is not a market price, bank rate or promise to exchange for real money."],
+    ["technology", "Technology and network", "cTZS follows the ERC-20 token standard and is designed for Avalanche C-Chain. The current environment is Fuji Testnet, which uses test tokens and test AVAX for network fees.", "Blockchain transfers are generally irreversible. Check the recipient address and network before confirming a transaction."],
+    ["features", "Current features", "• Wallet balance display • Send and receive test tokens • Wallet address and QR code • Test USDC-to-cTZS conversion when contracts are configured • Transaction lookup on the blockchain explorer", "Features may be unavailable when contract addresses or testnet settings have not been configured."],
+    ["future", "What comes next", "The roadmap explores developer APIs, payment intents, merchant checkout, webhooks, reconciliation, reserve monitoring and integrations with banks and mobile-money providers.", "Real TZS services would require a responsible issuer, verifiable real reserves, financial partners, a redemption process, security controls and required approvals. None of those are established by this testnet token."],
+    ["safety", "Security and transparency", "Never share your seed phrase or private key. CROP does not need your recovery phrase. Use only test AVAX and test tokens on Avalanche Fuji.", "Do not send real funds, mainnet USDC or other valuable tokens to testnet addresses. Blockchain transactions cannot simply be reversed, and CROP cannot recover them."],
+    ["faq", "Frequently asked questions", "Is cTZS a real stablecoin? No. It is a test token with no value and no TZS reserves. Can I redeem it for shillings? No. Can I pay for goods with it? Not currently. Which network? Avalanche Fuji Testnet."],
+  ];
+  return <div className="ctzs-page">
+    <section className="ctzs-hero"><div><span className="eyebrow">CROP DIGITAL ASSET / 001</span><h1>cTZS<span>.</span></h1><p>{sw ? "Tokeni ya majaribio inayochunguza mustakabali wa malipo ya kidijitali yanayohusiana na shilingi ya Tanzania." : "An experimental token exploring the future of digital payments connected to the Tanzanian shilling."}</p><div className="ctzs-actions"><Link className="button-primary" href="/wallet">{t("openWallet")} ↗</Link><a className="button-quiet" href="#overview">{sw ? "Jifunze zaidi" : "Learn how it works"} ↓</a></div></div><div className="ctzs-coin-wrap"><div className="ctzs-coin-ring"/><img src="/ctzs-coin.svg" alt="cTZS test token"/></div></section>
+    <div className="ctzs-warning"><span>!</span><div><strong>{sw ? "Tokeni ya testnet pekee — haina thamani ya fedha." : "Testnet token only — no monetary value."}</strong><p>{sw ? "Haijaungwa mkono na akiba ya TZS na haiwezi kukombolewa kuwa shilingi." : "Not backed by TZS reserves and not redeemable for shillings."}</p></div></div>
+    <nav className="ctzs-toc" aria-label={sw ? "Yaliyomo" : "On this page"}>{sections.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}</nav>
+    {sections.map(([id, title, body, note], i) => <section className="ctzs-section" id={id} key={id}><div className="ctzs-index">0{i + 1}</div><div className="ctzs-section-body"><span className="eyebrow">CROP / cTZS</span><h2>{title}</h2><p className="ctzs-body">{body}</p><div className={id === "safety" ? "ctzs-note safety-note" : "ctzs-note"}>{note}</div></div></section>)}
+    <section className="ctzs-cta"><div><span className="eyebrow">{sw ? "JARIBIO LA CROP" : "CROP TEST ENVIRONMENT"}</span><h2>{sw ? "Jaribu kwenye Fuji." : "Try it on Fuji."}</h2><p>{sw ? "Tumia pochi ya majaribio kuchunguza kutuma na kupokea tokeni." : "Use the test wallet to explore sending and receiving tokens."}</p></div><Link className="button-primary" href="/wallet">{t("openWallet")} ↗</Link></section>
+  </div>;
 }
