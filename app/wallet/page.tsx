@@ -58,9 +58,9 @@ export default function Wallet() {
           <div className="wl-balance">
             <div className="wl-tabs">{(["cTZS", "USDC"] as const).map((s) => <button key={s} aria-pressed={symbol === s} disabled={busy} onClick={() => { setSymbol(s); setAmount(""); reset(); }}>{s}</button>)}</div>
             {symbol === "cTZS" && <img src="/ctzs-coin.svg" alt="" width={64} height={64} />}
-            <strong>{!TOKEN ? "Not set up" : token.data === undefined ? "…" : Number(formatUnits(balance, 6)).toLocaleString()}</strong>
-            <span>test {symbol}</span>
-            <span>{avax.data ? Number(formatUnits(avax.data.value, 18)).toFixed(4) : "…"} test AVAX for gas</span>
+            <strong>{!TOKEN ? t("notSet") : token.data === undefined ? "…" : Number(formatUnits(balance, 6)).toLocaleString()}</strong>
+            <span>{t("testWord")} {symbol}</span>
+            <span>{avax.data ? Number(formatUnits(avax.data.value, 18)).toFixed(4) : "…"} {t("testAvax")}</span>
           </div>
           <div className="wl-actions">{[[t("topup"),"topup"],[t("withdraw"),"withdraw"],[t("market"),"market"]].map(([label,key]) => <button key={key} onClick={() => setSoon(label)}>{label}<br />—</button>)}<button onClick={() => open({ view: "Account" })}>{t("account")}</button></div>
           {soon && <p className="wl-note" role="status">{soon}: {t("notAvailable")}</p>}
@@ -74,7 +74,7 @@ export default function Wallet() {
             {units > balance && <p className="wl-note">{t("tooMuch")}</p>}
             <button className="wl-btn" disabled={!ready} onClick={() => writeContract({ address: TOKEN!, abi: erc20Abi, functionName: "transfer", args: [to as `0x${string}`, units], chainId: FUJI })}>{busy ? "Sending…" : `${t("sendToken")} ${symbol}`}</button>
             <p className="wl-note" role="status">{status}</p>
-            {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
+            {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">{t("viewExplorer")}</a>}
           </> : <>
             {qr && <img className="wl-qr" src={qr} alt="QR code of your address" />}
             <p className="wl-address">{address}</p>
