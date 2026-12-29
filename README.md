@@ -85,3 +85,14 @@ Email/Google authentication is an application account. It does not create, impor
 7. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
 
 The cTZS guide is available in [docs/CTZS.md](docs/CTZS.md) and on the website at `/ctzs/documentation`.
+
+
+## Wallet dashboard, payment handles and demo rails
+
+The wallet dashboard reads cTZS and Fuji USDC balances independently. Send and receive are on-chain testnet actions. The receive QR encodes the connected public wallet address for the selected test asset.
+
+Top-up and withdrawal controls are **simulations only**. They record a local demo activity entry in the browser and do not alter on-chain balances or contact a bank/mobile-money provider.
+
+Profile handles are stored as unique usernames in Supabase and mapped to a wallet address only after the connected wallet signs a short verification message. Configure `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to the domain you control (for example, `spnodex.xyz` only if you intentionally want CROP handles under that domain and control its DNS). A handle is not itself a blockchain address. The current resolver returns the verified public wallet address; production payment routing, domain ownership and account recovery still need operational hardening.
+
+Apply `supabase/migrations/0004_profiles_handles.sql` after the existing migrations. The profile API uses `SUPABASE_SERVICE_ROLE_KEY` on the server only.
