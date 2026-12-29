@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 const copy = {
   en: {
-    navHome:"Home", navCtzs:"cTZS", navWallet:"Wallet", navConvert:"Convert", navRequest:"Request",
+    navHome:"Home", navCtzs:"cTZS", navWallet:"Wallet", navConvert:"Convert", navRequest:"Request", testWord:"test", testAvax:"test AVAX for gas", amountCtzs:"Amount in cTZS", viewExplorer:"View on explorer",
     launch:"Open test wallet", language:"Language", light:"Light mode", dark:"Dark mode",
     footerLine:"Building better ways to move value from Tanzania to the world.",
     testnet:"Avalanche Fuji testnet · Test tokens have no monetary value",
@@ -51,7 +51,7 @@ const copy = {
     requestTitle:"Create a payment request",yourAddress:"Your wallet address",createLink:"Create payment link",copyLink:"Copy link",linkReady:"Payment link created.",testOnly:"Fuji testnet only. Test cTZS has no real value.",
   },
   sw: {
-    navHome:"Mwanzo",navCtzs:"cTZS",navWallet:"Pochi",navConvert:"Badilisha",navRequest:"Omba malipo",
+    navHome:"Mwanzo",navCtzs:"cTZS",navWallet:"Pochi",navConvert:"Badilisha",navRequest:"Omba malipo", testWord:"ya majaribio", testAvax:"AVAX za majaribio kwa ada ya mtandao", amountCtzs:"Kiasi cha cTZS", viewExplorer:"Tazama kwenye explorer",
     launch:"Fungua pochi ya majaribio",language:"Lugha",light:"Mandhari angavu",dark:"Mandhari meusi",
     footerLine:"Tunajenga njia bora za kuhamisha thamani kutoka Tanzania kwenda duniani.",
     testnet:"Mtandao wa majaribio wa Avalanche Fuji · Tokeni hazina thamani ya fedha",
