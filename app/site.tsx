@@ -106,18 +106,21 @@ const SiteContext = createContext<SiteContextValue | null>(null);
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const savedLanguage = localStorage.getItem("crop-language");
     const savedTheme = localStorage.getItem("crop-theme");
     if (savedLanguage === "sw" || savedLanguage === "en") setLanguageState(savedLanguage);
     if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+    setReady(true);
   }, []);
   useEffect(() => {
+    if (!ready) return;
     document.documentElement.lang = language;
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("crop-language", language);
     localStorage.setItem("crop-theme", theme);
-  }, [language, theme]);
+  }, [language, theme, ready]);
   const value = useMemo(() => ({
     language, theme,
     setLanguage: (v: Language) => setLanguageState(v),
