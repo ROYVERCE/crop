@@ -20,7 +20,9 @@ CROP is an experimental blockchain payments project exploring payment infrastruc
 | `/signin` | Email/password, Google and external wallet entry | Supabase + Reown configuration |
 | `/api/profile` | Authenticated profile and handle registration | Supabase service role |
 | `/api/handles` | Resolve a public payment handle to a verified wallet | Supabase service role |
-| `/api/waitlist` | Launch waitlist registration | Supabase migration + service role |\n| `/contact` | Structured partnership application form | Supabase migration + service role |\n| `/api/partnerships` | Store partnership proposals for team review | Supabase migration + service role |
+| `/api/waitlist` | Launch waitlist registration | Supabase migration + service role |
+| `/contact` | Structured partnership application form | Supabase migration + service role |
+| `/api/partnerships` | Store partnership proposals for team review | Supabase migration + service role |
 
 The interface includes English/Kiswahili switching and persistent dark/light themes. Social links in the footer open the CROP X and Instagram accounts or the contact email.
 
@@ -89,7 +91,9 @@ Email/Google authentication is an application account. It does not create, impor
 4. Enable Google under Supabase Auth providers and configure the Google OAuth client ID and secret in Supabase.
 5. Add `https://YOUR_DOMAIN/auth/callback` to the Supabase allowed redirect URLs.
 6. Apply `supabase/migrations/0003_waitlist.sql` to create the private waitlist table.
-7. Apply `supabase/migrations/0004_profiles_handles.sql` to create verified wallet profiles and unique handles.\n8. Apply `supabase/migrations/0005_partnership_inquiries.sql` to store structured partnership enquiries.\n9. Review new enquiries in Supabase Table Editor under `partnership_inquiries`; update the `status` field as the team follows up.
+7. Apply `supabase/migrations/0004_profiles_handles.sql` to create verified wallet profiles and unique handles.
+8. Apply `supabase/migrations/0005_partnership_inquiries.sql` to store structured partnership enquiries.
+9. Review new enquiries in Supabase Table Editor under `partnership_inquiries`; update the `status` field as the team follows up.
 8. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
 9. Set `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain you control. The domain shown in the UI is not automatically configured for email or DNS routing.
 
