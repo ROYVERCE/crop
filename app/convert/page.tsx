@@ -3,6 +3,7 @@ import { useState } from "react";
 import { erc20Abi, formatUnits, parseAbi, parseUnits } from "viem";
 import { useAccount, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
 import "../wallet/wallet.css";
+import { useSite } from "../site";
 
 const FUJI = 43113;
 const USDC = "0x5425890298aed601595a70AB815c96711a31Bc65";
@@ -12,6 +13,7 @@ const abi = parseAbi(["function rate() view returns (uint256)", "function buy(ui
 const show = (v?: bigint) => v === undefined ? "…" : Number(formatUnits(v, 6)).toLocaleString();
 
 export default function Convert() {
+  const { t } = useSite();
   const { address, chainId } = useAccount();
   const { switchChain } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
@@ -38,19 +40,19 @@ export default function Convert() {
   let units = 0n;
   try { if (/^\d+(\.\d{1,6})?$/.test(amount)) units = parseUnits(amount, 6); } catch {}
   const out = !rate ? 0n : buying ? units * rate : units / rate;
-  const problem = !POOL || !CTZS ? "Conversion is not set up yet." : units > (balance ?? 0n) ? "Not enough balance." : out > (pool ?? 0n) ? "The pool does not hold that much." : "";
+  const problem = !POOL || !CTZS ? t("notConfigured") : units > (balance ?? 0n) ? t("notEnough") : out > (pool ?? 0n) ? t("poolLow") : "";
 
   async function convert() {
     setBusy(true); setHash("");
     try {
-      setStatus("Step 1 of 2: approve in your wallet");
+      setStatus(t("approve"));
       const a = await writeContractAsync({ address: from, abi: erc20Abi, functionName: "approve", args: [POOL, units], chainId: FUJI });
       if ((await client!.waitForTransactionReceipt({ hash: a })).status !== "success") throw new Error("Approval failed");
-      setStatus("Step 2 of 2: confirm the conversion");
+      setStatus(t("confirm"));
       const h = await writeContractAsync({ address: POOL, abi, functionName: buying ? "buy" : "sell", args: [units, out], chainId: FUJI });
-      setHash(h); setStatus("Converting…");
+      setHash(h); setStatus(t("converting"));
       if ((await client!.waitForTransactionReceipt({ hash: h })).status !== "success") throw new Error("Conversion failed");
-      setStatus("Done 🎉"); setAmount(""); refetch();
+      setStatus(t("done")); setAmount(""); refetch();
     } catch (e) {
       setStatus((e as Error).message.split("\n")[0]);
     }
@@ -59,16 +61,16 @@ export default function Convert() {
 
   return (
     <div className="wl"><div className="wl-card">
-      <div className="wl-top"><h1>Convert</h1><appkit-button balance="hide" /></div>
-      <label>You pay ({buying ? "USDC" : "cTZS"}), balance {address ? show(balance) : "…"}
+      <div className="wl-top"><h1>{t("convertTitle")}</h1><appkit-button balance="hide" /></div>
+      <label>{t("youPay")} ({buying ? "USDC" : "cTZS"}), {t("walletTitle")} {address ? show(balance) : "…"}
         <input value={amount} inputMode="decimal" placeholder="0" disabled={busy} onChange={(e) => setAmount(e.target.value.trim())} />
       </label>
       <button className="wl-btn" aria-label="Swap direction" disabled={busy} onClick={() => { setBuying(!buying); setAmount(""); setStatus(""); setHash(""); }}>⇅</button>
-      <div className="wl-balance"><span>You receive</span><strong>{show(out)}</strong><span>{buying ? "cTZS" : "USDC"}</span></div>
-      <p className="wl-note">Test rate: 1 USDC = {rate?.toString() ?? "…"} cTZS. Not a market rate.</p>
+      <div className="wl-balance"><span>{t("youReceive")}</span><strong>{show(out)}</strong><span>{buying ? "cTZS" : "USDC"}</span></div>
+      <p className="wl-note">{t("testRate")}: 1 USDC = {rate?.toString() ?? "…"} cTZS. {t("notMarket")}</p>
       {problem && <p className="wl-note">{problem}</p>}
       {address && chainId !== FUJI
-        ? <button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>Switch to Avalanche Fuji</button>
+        ? <button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>{t("switchNetwork")}</button>
         : <button className="wl-btn" disabled={!address || busy || out === 0n || !!problem} onClick={convert}>{busy ? "Working…" : "Convert"}</button>}
       <p className="wl-note" role="status">{status}</p>
       {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
