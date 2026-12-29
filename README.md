@@ -8,12 +8,19 @@ CROP is an experimental blockchain payments project exploring payment infrastruc
 
 | Route | Purpose | Current state |
 | --- | --- | --- |
-| `/` | Public landing page and project overview | Informational |
-| `/ctzs` | cTZS overview, token design, network, limitations and roadmap | Informational |
-| `/wallet` | Connect wallet, view test balances, send/receive supported test tokens | On-chain testnet actions |
-| `/wallet/convert` | Test USDC/cTZS conversion through the configured Fuji contract | Requires token and pool configuration |
-| `/wallet/request` | Create a pre-filled wallet link for a cTZS test transfer | Link generation only |
-| `/api/health` | Safe deployment-configuration summary | Configuration check only |\n| `/signin` | Email/password, Google or external wallet access | Requires Supabase and Reown configuration |\n| `/about`, `/contact` | Public project information and contact details | Informational |\n| `/ctzs/documentation` | Full cTZS product and technical documentation | Informational |\n| `/api/waitlist` | Server-side launch waitlist signup | Requires Supabase migration and service role key |
+| `/` | Public product landing page and animated walkthrough | Informational |
+| `/about` | Project story, implementation plan and roadmap | Informational |
+| `/ctzs` | cTZS product overview, use cases, token facts and readiness requirements | Informational |
+| `/ctzs/documentation` | cTZS technical guide and configuration notes | Documentation |
+| `/wallet` | Dashboard, test balances, send/receive and demo fiat controls | Fuji testnet + local demo |
+| `/wallet/convert` | Test USDC/cTZS conversion | Requires configured Fuji contracts |
+| `/wallet/request` | Generate a prefilled payment request link | Link generation |
+| `/wallet/profile` | Customize profile and claim a signed payment handle | Supabase + wallet signature |
+| `/wallet/settings` | App preferences and wallet settings | Client preferences |
+| `/signin` | Email/password, Google and external wallet entry | Supabase + Reown configuration |
+| `/api/profile` | Authenticated profile and handle registration | Supabase service role |
+| `/api/handles` | Resolve a public payment handle to a verified wallet | Supabase service role |
+| `/api/waitlist` | Launch waitlist registration | Supabase migration + service role |
 
 The interface includes English/Kiswahili switching and persistent dark/light themes. Social links in the footer open the CROP X and Instagram accounts or the contact email.
 
@@ -82,6 +89,30 @@ Email/Google authentication is an application account. It does not create, impor
 4. Enable Google under Supabase Auth providers and configure the Google OAuth client ID and secret in Supabase.
 5. Add `https://YOUR_DOMAIN/auth/callback` to the Supabase allowed redirect URLs.
 6. Apply `supabase/migrations/0003_waitlist.sql` to create the private waitlist table.
-7. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
+7. Apply `supabase/migrations/0004_profiles_handles.sql` to create verified wallet profiles and unique handles.
+8. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
+9. Set `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain you control. The domain shown in the UI is not automatically configured for email or DNS routing.
 
 The cTZS guide is available in [docs/CTZS.md](docs/CTZS.md) and on the website at `/ctzs/documentation`.
+
+
+## Wallet dashboard, payment handles and demo rails
+
+The wallet dashboard reads cTZS and Fuji USDC balances independently. Send and receive are on-chain testnet actions. The receive QR encodes the connected public wallet address for the selected test asset.
+
+Top-up and withdrawal controls are **simulations only**. They record a local demo activity entry in the browser and do not alter on-chain balances or contact a bank/mobile-money provider.
+
+Profile handles are stored as unique usernames in Supabase and mapped to a wallet address only after the connected wallet signs a short verification message. Configure `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to the domain you control (for example, `spnodex.xyz` only if you intentionally want CROP handles under that domain and control its DNS). A handle is not itself a blockchain address. The current resolver returns the verified public wallet address; production payment routing, domain ownership and account recovery still need operational hardening.
+
+Apply `supabase/migrations/0004_profiles_handles.sql` after the existing migrations. The profile API uses `SUPABASE_SERVICE_ROLE_KEY` on the server only.
+
+
+## Wallet dashboard and payment handles
+
+The wallet reads cTZS and Fuji USDC balances independently. The receive QR contains the connected public wallet address for the selected test asset. Send and receive require a compatible connected wallet and user approval.
+
+Top-up and withdrawal controls are local UI simulations. They record a demo activity entry in the browser and do not change on-chain balances, call a bank/mobile-money provider or move real TZS.
+
+A payment handle such as `clever@your-domain.tld` is an alias, not a blockchain address. Users sign a short, expiring message to prove ownership of the wallet mapped to their handle. Configure `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain you control. Use `spnodex.xyz` only if you intentionally want CROP handles under that domain and control the domain/DNS. Production routing, recovery and abuse controls still need additional hardening.
+
+Apply `supabase/migrations/0004_profiles_handles.sql` after the previous migrations. The profile and handle APIs use `SUPABASE_SERVICE_ROLE_KEY` server-side only.

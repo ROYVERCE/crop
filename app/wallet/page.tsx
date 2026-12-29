@@ -1,95 +1,59 @@
 "use client";
-import { useEffect, useState } from "react";
+import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import { erc20Abi, formatUnits, isAddress, parseUnits } from "viem";
-import { useAccount, useBalance, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import {erc20Abi,formatUnits,isAddress,parseUnits} from "viem";
+import {useAccount,useBalance,useReadContract,useSwitchChain,useWaitForTransactionReceipt,useWriteContract} from "wagmi";
 import QRCode from "qrcode";
-import { useAppKit, useDisconnect } from "@reown/appkit/react";
-import { useSite } from "../site";
-
-const FUJI = 43113;
-const TOKENS = {
-  cTZS: process.env.NEXT_PUBLIC_CTZS_ADDRESS as `0x${string}` | undefined,
-  USDC: "0x5425890298aed601595a70AB815c96711a31Bc65" as `0x${string}`,
-};
-
-export default function Wallet() {
-  const { t } = useSite();
-  const { address, chainId } = useAccount();
-  const { switchChain } = useSwitchChain();
-  const [tab, setTab] = useState<"send" | "receive">("send");
-  const [to, setTo] = useState("");
-  const [amount, setAmount] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [symbol, setSymbol] = useState<keyof typeof TOKENS>("cTZS");
-  const [qr, setQr] = useState("");
-  const [soon, setSoon] = useState("");
-  const { open } = useAppKit();
-  const { disconnect } = useDisconnect();
-  const TOKEN = TOKENS[symbol];
-  useEffect(() => { if (address) QRCode.toDataURL(address, { margin: 2 }).then(setQr); }, [address]);
-  useEffect(() => {
-    const q = new URLSearchParams(location.search);
-    setTo(q.get("to") ?? "");
-    setAmount(q.get("amount") ?? "");
-  }, []);
-  const avax = useBalance({ address, chainId: FUJI });
-  const token = useReadContract({ address: TOKEN, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId: FUJI, query: { enabled: !!address && !!TOKEN, refetchInterval: 5000 } });
-  const { writeContract, data: hash, isPending, error, reset } = useWriteContract();
-  const receipt = useWaitForTransactionReceipt({ hash, chainId: FUJI });
-
-  let units = 0n;
-  try { if (/^\d+(\.\d{1,6})?$/.test(amount)) units = parseUnits(amount, 6); } catch {}
-  const balance = token.data ?? 0n;
-  const busy = isPending || (!!hash && receipt.isLoading);
-  const ready = !!TOKEN && isAddress(to) && units > 0n && units <= balance && !busy;
-  const status = error ? "Not sent. " + error.message.split("\n")[0]
-    : receipt.data?.status === "success" ? t("sent")
-    : receipt.data?.status === "reverted" ? t("failed")
-    : receipt.error ? "Could not confirm. Check the explorer."
-    : hash ? t("waiting") : "";
-
-  return (
-    <div className="wl">
-      <div className="wl-card">
-        <div className="wl-top"><img src="/crop-mark.svg" alt="" width={32} height={32} /><appkit-button balance="hide" /></div>
-        {!address ? <><p className="wl-note">{t("walletIntro")}</p><Link className="wl-btn" href="/signin">{t("connect")} / Sign in ↗</Link><p className="wl-note">Email and Google accounts are separate from external wallet custody. Connect a wallet to send on-chain assets.</p></>
-        : chainId !== FUJI ? <button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>{t("switchNetwork")}</button>
-        : <>
-          <div className="wl-balance">
-            <div className="wl-tabs">{(["cTZS", "USDC"] as const).map((s) => <button key={s} aria-pressed={symbol === s} disabled={busy} onClick={() => { setSymbol(s); setAmount(""); reset(); }}>{s}</button>)}</div>
-            {symbol === "cTZS" && <img src="/ctzs-coin.svg" alt="" width={64} height={64} />}
-            <strong>{!TOKEN ? t("notSet") : token.data === undefined ? "…" : Number(formatUnits(balance, 6)).toLocaleString()}</strong>
-            <span>{t("testWord")} {symbol}</span>
-            <span>{avax.data ? Number(formatUnits(avax.data.value, 18)).toFixed(4) : "…"} {t("testAvax")}</span>
-          </div>
-          <div className="wallet-tools"><Link href="/wallet/convert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4 4-4-4 4-4"/></svg><span>{t("convertTitle")}</span></Link><Link href="/wallet/request"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><span>{t("requestTitle")}</span></Link></div>
-          <div className="wl-actions">{[[t("topup"),"topup"],[t("withdraw"),"withdraw"],[t("market"),"market"]].map(([label,key]) => <button key={key} onClick={() => setSoon(label)}>{label}<br />—</button>)}<button onClick={() => open({ view: "Account" })}>{t("account")}</button></div>
-          {soon && <p className="wl-note" role="status">{soon}: {t("notAvailable")}</p>}
-          <div className="wl-tabs">
-            {(["send", "receive"] as const).map((tabName) => <button key={tabName} aria-pressed={tab === tabName} onClick={() => setTab(tabName)}>{tabName === "send" ? t("send") : t("receive")}</button>)}
-          </div>
-          {tab === "send" ? <>
-            <label>{t("recipient")}<input value={to} onChange={(e) => setTo(e.target.value.trim())} placeholder="0x…" /></label>
-            <label>{t("amount")} in {symbol}<input value={amount} onChange={(e) => setAmount(e.target.value.trim())} inputMode="decimal" placeholder="0" /></label>
-            {to && !isAddress(to) && <p className="wl-note">{t("invalidAddress")}</p>}
-            {units > balance && <p className="wl-note">{t("tooMuch")}</p>}
-            <button className="wl-btn" disabled={!ready} onClick={() => writeContract({ address: TOKEN!, abi: erc20Abi, functionName: "transfer", args: [to as `0x${string}`, units], chainId: FUJI })}>{busy ? t("sending") : `${t("sendToken")} ${symbol}`}</button>
-            <p className="wl-note" role="status">{status}</p>
-            {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">{t("viewExplorer")}</a>}
-          </> : <>
-            {qr && <img className="wl-qr" src={qr} alt="QR code of your address" />}
-            <p className="wl-address">{address}</p>
-            <button className="wl-btn" onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true))}>{copied ? t("copied") : t("copyAddress")}</button>
-            <p className="wl-note">{t("onlyTest")}</p>
-          </>}
-          <details><summary>{t("settings")}</summary>
-            <p className="wl-note">{t("network")}: Avalanche Fuji (testnet)</p>
-            <p className="wl-note"><a href={`https://testnet.snowtrace.io/address/${address}`} target="_blank" rel="noreferrer">My transactions on the explorer</a></p>
-            <button className="wl-btn" onClick={() => disconnect()}>{t("disconnect")}</button>
-          </details>
-        </>}
-      </div>
-    </div>
-  );
+import {useAppKit,useDisconnect} from "@reown/appkit/react";
+import {useSite} from "../site";
+import {getSupabaseBrowserClient} from "../auth-client";
+const FUJI=43113;
+const TOKENS={cTZS:process.env.NEXT_PUBLIC_CTZS_ADDRESS as `0x${string}`|undefined,USDC:"0x5425890298aed601595a70AB815c96711a31Bc65" as `0x${string}`};
+function WalletIcon({name}:{name:"overview"|"send"|"receive"|"convert"|"request"|"profile"|"settings"|"topup"|"withdraw"}){const common={fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};return <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" {...common}>{name==="overview"?<><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></>:name==="send"?<><path d="M5 19 19 5M7 5h12v12"/></>:name==="receive"?<><path d="M19 5 5 19M5 7v12h12"/></>:name==="convert"?<><path d="M4 8h15l-4-4M20 16H5l4 4"/></>:name==="request"?<><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 7v10M7 12h10"/></>:name==="profile"?<><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 3.5-6 8-6s7.2 2 8 6"/></>:name==="settings"?<><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.3 2.2-1.5-.6a8 8 0 0 1-1.8 1l-.2 1.6h-2.6l-.3-1.6a8 8 0 0 1-1.8-1l-1.5.6-1.3-2.2 1.2-1a8 8 0 0 1 0-2l-1.2-1 1.3-2.2 1.5.6a8 8 0 0 1 1.8-1l.3-1.6h2.6l.2 1.6a8 8 0 0 1 1.8 1l1.5-.6 1.3 2.2-1.2 1a8 8 0 0 1 0 2Z"/></>:name==="topup"?<><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v5h16v-5"/></>:<><path d="M12 4v12m-5-5 5 5 5-5"/><path d="M4 16v4h16v-4"/></>}</svg>}
+type DemoItem={id:string;kind:"topup"|"withdraw";amount:string;createdAt:string;status:string};
+type Profile={handle:string;display_name:string;avatar_color:string;wallet_address:string};
+export default function Wallet(){
+ const {t}=useSite();const {address,chainId}=useAccount();const {switchChain}=useSwitchChain();const {open}=useAppKit();const {disconnect}=useDisconnect();
+ const [symbol,setSymbol]=useState<keyof typeof TOKENS>("cTZS");const [mode,setMode]=useState<"overview"|"send"|"receive">("overview");
+ const [to,setTo]=useState("");const [amount,setAmount]=useState("");const [qr,setQr]=useState("");const [copied,setCopied]=useState(false);
+ const [demoKind,setDemoKind]=useState<"topup"|"withdraw"|null>(null);const [demoAmount,setDemoAmount]=useState("");const [demoItems,setDemoItems]=useState<DemoItem[]>([]);const [demoNotice,setDemoNotice]=useState("");
+ const [profile,setProfile]=useState<Profile|null>(null);
+ const TOKEN=TOKENS[symbol];
+ const avax=useBalance({address,chainId:FUJI});
+ const ctzsToken=useReadContract({address:TOKENS.cTZS,abi:erc20Abi,functionName:"balanceOf",args:address?[address]:undefined,chainId:FUJI,query:{enabled:!!address&&!!TOKENS.cTZS,refetchInterval:8000}});
+ const usdcToken=useReadContract({address:TOKENS.USDC,abi:erc20Abi,functionName:"balanceOf",args:address?[address]:undefined,chainId:FUJI,query:{enabled:!!address,refetchInterval:8000}});
+ const token=symbol==="cTZS"?ctzsToken:usdcToken;
+ const {writeContract,data:hash,isPending,error,reset}=useWriteContract();const receipt=useWaitForTransactionReceipt({hash,chainId:FUJI});
+ useEffect(()=>{if(address)QRCode.toDataURL(address,{width:240,margin:2,color:{dark:"#29251f",light:"#ffffff"}}).then(setQr).catch(()=>setQr(""));},[address]);
+ useEffect(()=>{try{setDemoItems(JSON.parse(localStorage.getItem("crop-demo-activity")||"[]"));}catch{setDemoItems([]);}},[]);
+ useEffect(()=>{let active=true;async function load(){try{const s=getSupabaseBrowserClient();const {data}=await s.auth.getSession();const token=data.session?.access_token;if(!token)return;const r=await fetch("/api/profile",{headers:{Authorization:"Bearer "+token}});if(r.ok){const d=await r.json();if(active)setProfile(d.profile);}}catch{}}load();return()=>{active=false};},[]);
+ useEffect(()=>{const q=new URLSearchParams(location.search);const recipient=q.get("to");const amt=q.get("amount");if(recipient){setTo(recipient);setMode("send");}if(amt)setAmount(amt);},[]);
+ let units=0n;try{if(/^\d+(\.\d{1,6})?$/.test(amount))units=parseUnits(amount,6);}catch{}
+ const balance=token.data??0n;const busy=isPending|| (!!hash&&receipt.isLoading);
+ const displayBalance=token.data===undefined?"—":Number(formatUnits(balance,6)).toLocaleString(undefined,{maximumFractionDigits:4});
+ const status=error?"Not sent: "+error.message.split("\n")[0]:receipt.data?.status==="success"?"Transaction confirmed":receipt.data?.status==="reverted"?"Transaction reverted":hash?"Waiting for confirmation":"";
+ async function send(){if(!TOKEN||!address||!to||!units||units>balance||busy)return;let recipient=to.trim();if(!isAddress(recipient)){try{const r=await fetch("/api/handles?handle="+encodeURIComponent(recipient));const d=await r.json();if(!r.ok)throw new Error(d.error||"Payment handle not found");recipient=d.walletAddress;}catch(e){setDemoNotice((e as Error).message);return;}}if(!isAddress(recipient)){setDemoNotice("Recipient is not a valid wallet address.");return;}setDemoNotice("");writeContract({address:TOKEN,abi:erc20Abi,functionName:"transfer",args:[recipient as `0x${string}`,units],chainId:FUJI});}
+ function simulate(){const n=Number(demoAmount);if(!Number.isFinite(n)||n<=0||n>100000000){setDemoNotice("Enter a valid demo amount.");return;}const item:DemoItem={id:crypto.randomUUID(),kind:demoKind!,amount:n.toLocaleString(),createdAt:new Date().toISOString(),status:"Simulated · no funds moved"};const next=[item,...demoItems].slice(0,20);setDemoItems(next);localStorage.setItem("crop-demo-activity",JSON.stringify(next));setDemoNotice(demoKind==="topup"?"Demo top-up recorded. No money or token was added.":"Demo withdrawal recorded. No money or token was sent.");setDemoKind(null);setDemoAmount("");}
+ const handleDomain=process.env.NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN||"your-domain.tld";
+ const assetName=symbol==="cTZS"?"CROP Tanzanian Shilling (test)":"USD Coin (Fuji test)";
+ const demoTotal=useMemo(()=>demoItems.length,[demoItems]);
+ return <div className="wallet-app">
+ {!address?<div className="wallet-gate"><div className="wallet-gate-mark">C</div><span className="eyebrow">CROP WALLET / FUJI TESTNET</span><h1>Your money movement workspace.</h1><p>Connect a compatible wallet to view test balances, send test tokens and receive through your QR code. Sign in to claim a payment handle.</p><button className="wallet-primary" onClick={()=>open({view:"Connect"})}>Connect wallet ↗</button><Link href="/signin" className="wallet-secondary">Sign in with email or Google</Link><small>Never share your recovery phrase. CROP cannot recover your wallet.</small></div>
+ : <div className="wallet-layout">
+ <aside className="wallet-sidebar"><Link href="/" className="wallet-brand"><img src="/crop-mark.svg" alt="" width="34" height="34"/> <span>CROP<small>WALLET</small></span></Link><div className="wallet-side-label">WORKSPACE</div><button className={mode==="overview"?"active":""} onClick={()=>setMode("overview")}><WalletIcon name="overview"/> Overview</button><button className={mode==="send"?"active":""} onClick={()=>setMode("send")}><WalletIcon name="send"/> Send</button><button className={mode==="receive"?"active":""} onClick={()=>setMode("receive")}><WalletIcon name="receive"/> Receive</button><Link href="/wallet/convert"><WalletIcon name="convert"/> Convert</Link><Link href="/wallet/request"><WalletIcon name="request"/> Request payment</Link><div className="wallet-side-label">PERSONAL</div><Link href="/wallet/profile"><WalletIcon name="profile"/> Profile & handle</Link><Link href="/wallet/settings"><WalletIcon name="settings"/> Settings</Link><div className="wallet-side-bottom"><span className="network-pill"><i/> Avalanche Fuji</span><button onClick={()=>disconnect()}>Disconnect wallet</button></div></aside>
+ <main className="wallet-main">
+ <header className="wallet-app-header"><div><span className="eyebrow">YOUR CROP ACCOUNT</span><h1>{mode==="overview"?"Overview":mode==="send"?"Send assets":"Receive assets"}</h1></div><div className="wallet-user-tools"><Link href="/wallet/profile" className="wallet-avatar" style={{background:profile?.avatar_color||"#92704d"}}>{(profile?.display_name||"C").slice(0,1).toUpperCase()}</Link><div className="wallet-user-identity"><b>{profile?.display_name||"Wallet user"}</b><small>{profile?.handle?profile.handle+"@"+handleDomain:"Set up your payment handle"}</small></div><button className="wallet-connect-chip" onClick={()=>open({view:"Account"})}>{address.slice(0,6)+"…"+address.slice(-4)} <span>⌄</span></button></div></header>
+ {chainId!==FUJI&&<div className="wallet-warning"><span>!</span><div><b>Wrong network</b><p>Switch to Avalanche Fuji to use the CROP test wallet.</p></div><button onClick={()=>switchChain({chainId:FUJI})}>Switch network</button></div>}
+ {mode==="overview"&&<>
+ <section className="wallet-balance-panel"><div className="balance-panel-top"><div><span>TEST ASSET BALANCE</span><div className="asset-switch"><button className={symbol==="cTZS"?"selected":""} onClick={()=>{setSymbol("cTZS");reset();}}>cTZS</button><button className={symbol==="USDC"?"selected":""} onClick={()=>{setSymbol("USDC");reset();}}>USDC</button></div></div><img src="/ctzs-coin.svg" alt="cTZS test token" width="62" height="62"/></div><div className="balance-amount">{displayBalance}<small>{symbol}</small></div><p>{assetName} · Testnet only · No monetary value</p><div className="balance-actions"><button onClick={()=>setMode("send")}><WalletIcon name="send"/> Send</button><button onClick={()=>setMode("receive")}><WalletIcon name="receive"/> Receive</button><button onClick={()=>{setDemoKind("topup");setDemoNotice("");}}><WalletIcon name="topup"/> Top up <em>Demo</em></button><button onClick={()=>{setDemoKind("withdraw");setDemoNotice("");}}><WalletIcon name="withdraw"/> Withdraw <em>Demo</em></button></div></section>
+ <div className="wallet-lower-grid"><section className="wallet-panel"><div className="wallet-panel-heading"><div><span className="eyebrow">ASSETS</span><h2>Your test assets</h2></div><span className="mini-status">FUJI</span></div><div className="asset-row"><img src="/ctzs-coin.svg" alt="" width="38" height="38"/><div><b>cTZS</b><small>CROP test token</small></div><strong>{TOKENS.cTZS?(ctzsToken.data===undefined?"—":Number(formatUnits(ctzsToken.data,6)).toLocaleString()):"Not configured"}</strong><button onClick={()=>setSymbol("cTZS")}>View</button></div><div className="asset-row"><div className="usdc-mark">$</div><div><b>USDC</b><small>Fuji test USDC</small></div><strong>{usdcToken.data===undefined?"—":Number(formatUnits(usdcToken.data,6)).toLocaleString()}</strong><button onClick={()=>setSymbol("USDC")}>View</button></div></section>
+ <section className="wallet-panel"><div className="wallet-panel-heading"><div><span className="eyebrow">RECENT ACTIVITY</span><h2>Activity</h2></div><span className="mini-status">{demoTotal} DEMO</span></div>{demoItems.length===0&&!hash?<div className="empty-activity"><span>◷</span><b>No activity yet</b><p>Your app-generated demo activity and recent transaction status will appear here.</p></div>:<div className="activity-list">{hash&&<div className="activity-row"><span className="activity-icon">↗</span><div><b>On-chain transfer</b><small>{status||"Transaction submitted"}</small></div><a href={"https://testnet.snowtrace.io/tx/"+hash} target="_blank" rel="noreferrer">Explorer ↗</a></div>}{demoItems.map(x=><div className="activity-row" key={x.id}><span className="activity-icon">{x.kind==="topup"?"＋":"↙"}</span><div><b>Demo {x.kind}</b><small>{new Date(x.createdAt).toLocaleString()} · {x.status}</small></div><strong>{x.amount} TZS (demo)</strong></div>)}</div>}</section></div>
+ <div className="wallet-quick-links"><Link href="/wallet/convert">⇄ Convert test assets</Link><Link href="/wallet/request">▣ Create payment request</Link><Link href="/ctzs/documentation">⌘ cTZS documentation</Link></div>
+ </>}
+ {mode==="send"&&<section className="wallet-action-panel"><span className="eyebrow">SEND ON AVALANCHE FUJI</span><h2>Send {symbol}</h2><div className="asset-switch"><button className={symbol==="cTZS"?"selected":""} onClick={()=>setSymbol("cTZS")}>cTZS</button><button className={symbol==="USDC"?"selected":""} onClick={()=>setSymbol("USDC")}>USDC</button></div><label>Recipient wallet or payment handle<input value={to} onChange={e=>{setTo(e.target.value);setDemoNotice("");}} placeholder={"0x… or clever@"+handleDomain}/></label><label>Amount<input value={amount} onChange={e=>setAmount(e.target.value)} inputMode="decimal" placeholder="0.00"/><small>Available: {displayBalance} {symbol}</small></label>{to&&!isAddress(to)&&!to.includes("@")&&<p className="wallet-inline-error">Enter a valid EVM address or a registered payment handle.</p>}<button className="wallet-primary wide" disabled={!TOKEN||!units||units>balance||busy||chainId!==FUJI} onClick={send}>{busy?"Processing…":"Review and send "+symbol}</button><p className="wallet-footnote">You will confirm the transaction in your connected wallet. Verify the recipient and network before signing.</p>{(demoNotice||status)&&<p className="wallet-inline-message">{demoNotice||status}</p>}{hash&&<a href={"https://testnet.snowtrace.io/tx/"+hash} target="_blank" rel="noreferrer">View transaction on Snowtrace ↗</a>}</section>}
+ {mode==="receive"&&<section className="wallet-action-panel receive-panel"><span className="eyebrow">RECEIVE TEST ASSETS</span><h2>Your receiving address</h2><div className="asset-switch"><button className={symbol==="cTZS"?"selected":""} onClick={()=>setSymbol("cTZS")}>cTZS</button><button className={symbol==="USDC"?"selected":""} onClick={()=>setSymbol("USDC")}>USDC</button></div><div className="receive-qr-wrap">{qr?<img src={qr} alt="QR code for connected wallet address"/>:<span>QR code unavailable</span>}</div><div className="receive-asset-label"><img src="/ctzs-coin.svg" alt="" width="28" height="28"/><b>{symbol} · Avalanche Fuji</b></div><code className="receive-address">{address}</code><button className="wallet-primary" onClick={()=>navigator.clipboard.writeText(address).then(()=>setCopied(true))}>{copied?"Address copied ✓":"Copy wallet address"}</button><p className="wallet-footnote">Only send {symbol} test tokens on Avalanche Fuji to this address. The QR contains your public wallet address, not a private key.</p><div className="handle-hint">Want a simpler address? <Link href="/wallet/profile">Claim a payment handle ↗</Link><small>Example: clever@{handleDomain}. Handles are aliases mapped to a verified wallet address.</small></div></section>}
+ </main>
+ </div>}
+ {demoKind&&<div className="wallet-modal-backdrop" role="presentation" onClick={()=>setDemoKind(null)}><section className="wallet-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setDemoKind(null)} aria-label="Close">×</button><span className="eyebrow">SIMULATION ONLY</span><h2 id="demo-title">{demoKind==="topup"?"Simulate a top-up":"Simulate a withdrawal"}</h2><p>This is a UI demonstration. It will not contact a bank or mobile-money provider, change your on-chain balance or move real TZS.</p><label>Demo amount (TZS)<input value={demoAmount} onChange={e=>setDemoAmount(e.target.value)} inputMode="decimal" placeholder="10000"/></label><button className="wallet-primary wide" onClick={simulate}>Record demo activity</button><button className="wallet-secondary wide" onClick={()=>setDemoKind(null)}>Cancel</button></section></div>}
+ </div>
 }

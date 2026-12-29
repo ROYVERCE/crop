@@ -67,3 +67,26 @@ A production cTZS would require a legally accountable issuer, reserve custody an
 
 ## 9. Current limitations
 There is no production mobile-money payout integration, live fiat on/off-ramp, guaranteed conversion liquidity, merchant payment API or production redemption service in this prototype. Waitlist and auth configuration depend on Supabase project settings and deployment environment variables.
+
+
+## 10. Payment handles
+A payment handle such as `clever@your-domain.tld` is a human-readable alias, not a wallet address. The prototype stores a unique username against a CROP account and maps it to a wallet address only after the wallet signs a short-lived verification message. Senders resolve the handle to the public address and must review it before approving a transfer.
+
+Configure `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain controlled by the project operator. Use `spnodex.xyz` only if CROP is intentionally using the SP Nodex domain and the operator controls its DNS. A production handle system still needs domain ownership checks, rate limiting, account recovery, dispute handling, monitoring and support procedures.
+
+Apply `supabase/migrations/0004_profiles_handles.sql` to create the profile and handle registry. The API uses the Supabase service-role key server-side only.
+
+## 11. Simulated top-up and withdrawal
+The wallet's top-up and withdrawal buttons currently create local demo activity records in the browser. They do not change blockchain balances, submit transactions, contact mobile-money or bank providers, or move real TZS. Keep the controls clearly labelled as simulations until licensed providers, compliance checks, settlement and reconciliation are implemented.
+
+## 12. Production readiness checklist
+Before representing cTZS as a real TZS-backed digital asset, CROP would need:
+- A legally accountable issuer and reviewed terms of issuance.
+- Segregated and safeguarded TZS reserve arrangements.
+- Enforceable redemption and customer complaint procedures.
+- Independent reserve attestations and reconciliation.
+- Banking, mobile-money and liquidity partners with documented settlement SLAs.
+- AML/KYC, sanctions, fraud and transaction-monitoring controls as legally required.
+- Independent smart-contract, infrastructure and operational security reviews.
+- Incident response, key management, business continuity and customer support.
+- Clear fees, risk disclosures and public reporting.
