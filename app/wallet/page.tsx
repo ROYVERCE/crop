@@ -72,7 +72,7 @@ export default function Wallet() {
             <label>{t("amount")} in {symbol}<input value={amount} onChange={(e) => setAmount(e.target.value.trim())} inputMode="decimal" placeholder="0" /></label>
             {to && !isAddress(to) && <p className="wl-note">{t("invalidAddress")}</p>}
             {units > balance && <p className="wl-note">{t("tooMuch")}</p>}
-            <button className="wl-btn" disabled={!ready} onClick={() => writeContract({ address: TOKEN!, abi: erc20Abi, functionName: "transfer", args: [to as `0x${string}`, units], chainId: FUJI })}>{busy ? "Sending…" : `${t("sendToken")} ${symbol}`}</button>
+            <button className="wl-btn" disabled={!ready} onClick={() => writeContract({ address: TOKEN!, abi: erc20Abi, functionName: "transfer", args: [to as `0x${string}`, units], chainId: FUJI })}>{busy ? t("sending") : `${t("sendToken")} ${symbol}`}</button>
             <p className="wl-note" role="status">{status}</p>
             {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">{t("viewExplorer")}</a>}
           </> : <>
