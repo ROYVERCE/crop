@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 const copy = {
   en: {
     navHome:"Home", navCtzs:"cTZS", navWallet:"Wallet", navConvert:"Convert", navRequest:"Request", testWord:"test", testAvax:"test AVAX for gas", amountCtzs:"Amount in cTZS", viewExplorer:"View on explorer",
-    launch:"Open test wallet", language:"Language", light:"Light mode", dark:"Dark mode",
+    launch:"Open test wallet", balance:"Balance", working:"Working…", convertAction:"Convert", language:"Language", light:"Light mode", dark:"Dark mode",
     footerLine:"Building better ways to move value from Tanzania to the world.",
     testnet:"Avalanche Fuji testnet · Test tokens have no monetary value",
     heroEyebrow:"TANZANIA-BUILT · AVALANCHE-POWERED",
@@ -52,7 +52,7 @@ const copy = {
   },
   sw: {
     navHome:"Mwanzo",navCtzs:"cTZS",navWallet:"Pochi",navConvert:"Badilisha",navRequest:"Omba malipo", testWord:"ya majaribio", testAvax:"AVAX za majaribio kwa ada ya mtandao", amountCtzs:"Kiasi cha cTZS", viewExplorer:"Tazama kwenye explorer",
-    launch:"Fungua pochi ya majaribio",language:"Lugha",light:"Mandhari angavu",dark:"Mandhari meusi",
+    launch:"Fungua pochi ya majaribio",balance:"Salio",working:"Inaendelea…",convertAction:"Badilisha",language:"Lugha",light:"Mandhari angavu",dark:"Mandhari meusi",
     footerLine:"Tunajenga njia bora za kuhamisha thamani kutoka Tanzania kwenda duniani.",
     testnet:"Mtandao wa majaribio wa Avalanche Fuji · Tokeni hazina thamani ya fedha",
     heroEyebrow:"IMEJENGWA TANZANIA · INAENDESHWA NA AVALANCHE",
