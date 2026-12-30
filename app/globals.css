@@ -1,4 +1,3 @@
-500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 :root{color-scheme:dark;--bg:#08090d;--surface:#10131a;--surface-2:#151a23;--surface-3:#1b222d;--text:#f4f6fb;--muted:#9ba5b5;--line:rgba(173,190,214,.14);--accent:#a6a398;--accent-2:#c5c1b4;--header:rgba(8,9,13,.82);--shadow:0 24px 80px rgba(0,0,0,.32)}
 :root[data-theme="light"]{color-scheme:light;--bg:#e9e6e1;--surface:#f1efeb;--surface-2:#e2ded7;--surface-3:#d5cfc5;--text:#29251f;--muted:#746c60;--line:rgba(69,57,43,.16);--accent:#896b4c;--accent-2:#654b33;--header:rgba(233,230,225,.9);--shadow:0 24px 80px rgba(54,44,33,.12)}
 *{box-sizing:border-box}
