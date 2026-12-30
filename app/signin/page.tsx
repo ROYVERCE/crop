@@ -97,13 +97,19 @@ export default function SignIn() {
           <div className="signin-heading">
             <span className="signin-eyebrow">{mode === "signin" ? "WELCOME BACK" : "GET STARTED"}</span>
             <h2 id="signin-title">{mode === "signin" ? "Good to see you." : "Create your account."}</h2>
-            <p>{mode === "signin" ? "Enter your details to continue to your wallet." : "Start with an account. You’ll connect your wallet next."}</p>
+            <p>{mode === "signin" ? "Enter your details to continue to your wallet." : "All you need is an email. No crypto wallet required."}</p>
           </div>
 
           <div className="signin-mode" role="tablist" aria-label="Account access mode">
             <button type="button" role="tab" aria-selected={mode === "signin"} className={mode === "signin" ? "active" : ""} onClick={() => {setMode("signin");setMessage("");}}>Sign in</button>
             <button type="button" role="tab" aria-selected={mode === "signup"} className={mode === "signup" ? "active" : ""} onClick={() => {setMode("signup");setMessage("");}}>Create account</button>
           </div>
+
+          <ul className="signin-facts">
+            <li>No wallet is needed to sign in or create an account.</li>
+            <li>This is a test version. No real money moves.</li>
+            <li>CROP never asks for your recovery phrase.</li>
+          </ul>
 
           <form className="signin-form" onSubmit={submit}>
             <label className={"signin-field " + (emailFocused ? "is-focused " : "") + (email && validEmail ? "is-valid" : "")}>
@@ -120,7 +126,7 @@ export default function SignIn() {
             </label>
 
             <label className="signin-accept"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)}/><span>I agree to CROP’s <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</span></label>
-            <button className="signin-submit" type="submit" disabled={busy || !accepted}>{busy ? <><i className="signin-spinner"/> Securing your session…</> : mode === "signin" ? "Sign in to CROP <" : "Create CROP account <"}</button>
+            <button className="signin-submit" type="submit" disabled={busy || !accepted}>{busy ? <><i className="signin-spinner"/> Securing your session…</> : mode === "signin" ? "Sign in to CROP " : "Create CROP account "}</button>
           </form>
 
           <div className="signin-divider"><span>OR CONTINUE WITH</span></div>

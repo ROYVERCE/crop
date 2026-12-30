@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Providers from "./providers";
 import { SiteProvider } from "./site";
 import { SiteHeader, SiteFooter } from "./site-chrome";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/sora";
 import "./globals.css";
 import "./wallet/wallet.css";
+import "./refresh.css";
 
 export const metadata: Metadata = {
   title: "CROP — Blockchain payment infrastructure",
