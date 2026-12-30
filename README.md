@@ -131,3 +131,12 @@ Before substantial public traffic, add durable API rate limiting and spam contro
 ## Cross-border payments
 
 CROP's cross-border payment model is a proposed direction, not a live remittance service. A future corridor would require licensed funding and payout partners, compliant FX quotes, liquidity, customer checks, settlement, reconciliation, dispute handling and local regulatory review. No live M-Pesa payout, bank payout, fiat FX or cTZS redemption is currently available. See [docs/CTZS.md](docs/CTZS.md#13-cross-border-payments-proposed-direction).
+
+
+## Wallet account, avatar and legal setup
+
+All `/wallet` routes are protected by the CROP account session. Users sign in or create an account first, then connect an external EVM wallet through Reown AppKit. Email/Google authentication does not create or custody an on-chain wallet. Account creation and sign-in require acceptance of the CROP Terms of Service and Privacy Policy.
+
+Apply `supabase/migrations/0006_wallet_avatar_storage.sql` after migrations 0003–0005. This creates the `crop-profile-avatars` public-read bucket with 2 MB image limits and owner-folder write policies. Profile photos use the existing Supabase project credentials; no separate avatar API key is required.
+
+The preferred fiat display currency (`TZS` or `USD`) is stored in local browser storage. The testnet prototype does not yet convert balances into live fiat estimates and continues to show native token units until a reliable pricing source is integrated. Read the [Terms of Service](/terms) and [Privacy Policy](/privacy); these project-level draft notices require local legal review before production.
