@@ -18,12 +18,7 @@ function safeDestination(value: string | null) {
   }
 }
 
-function CropMark() {
-  return <svg className="signin-mark" viewBox="0 0 100 100" role="img" aria-label="CROP">
-    <path d="M18 23h58v53H29V12M76 76h12" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="square" />
-    <path d="M35 88h30" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
-  </svg>;
-}
+function CropMark() { return <img className="signin-mark" src="/crop-mark.svg" width="48" height="48" alt="CROP"/>; }
 
 export default function SignIn() {
   const { language } = useSite();
