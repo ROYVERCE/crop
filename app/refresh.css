@@ -23,3 +23,21 @@ button:active{scale:.97}
  .wallet-action-dock button,.wallet-action-dock a{font-size:11px!important}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.money-motion svg .land{fill:#8881;stroke:#8887;stroke-width:.7}
+.money-motion .route{opacity:.25}.money-motion .route.on{opacity:1}
+.money-motion .city{fill:#e84142}.money-motion svg{max-width:520px}
+.mm-picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.mm-picks button{border:1px solid #8886;border-radius:99px;padding:7px 14px;background:none;color:inherit}
+.mm-picks button[aria-pressed=true]{background:#e84142;color:#fff}
+.mm-receipt{animation:rise .6s 2.4s both}@keyframes rise{from{opacity:0;translate:0 10px}}
+.coin3d i{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#b8862f 0 3deg,#7a531a 3deg 6deg)}
+.coin3d img{transform:translateZ(9px)}.coin3d img+img{transform:rotateY(180deg) translateZ(9px)}
+.flow{color:inherit;padding:16px}.flow-morph{display:block;width:110px;margin:0 auto 16px}
+.flow svg path{fill:none;stroke:#e84142;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.flow ol{list-style:none;padding:0;margin:0;text-align:center}
+.flow li b,.flow li p{display:block;margin:4px 0}
+.flow li>span{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid #e84142;animation:lit 8s infinite;animation-delay:inherit}
+.flow li svg{display:block;width:20px;height:40px;margin:4px auto}
+@keyframes lit{0%,25%{background:#e84142;color:#fff;scale:1.15}30%,100%{background:none}}
+.eye{background:none;border:0;color:inherit;cursor:pointer;font-size:13px;text-decoration:underline}
+.balance-value{display:inline-block;animation:reveal .5s both}@keyframes reveal{from{opacity:0;filter:blur(12px);translate:0 14px}}

@@ -1,0 +1,1 @@
+export default function Coin(){return <div className="coin3d" role="img" aria-label="cTZS coin">{Array.from({length:17},(_,i)=><i key={i} style={{transform:`translateZ(${i-8}px)`}}/>)}<img src="/ctzs-coin.svg" alt=""/><img src="/ctzs-coin-back.svg" alt=""/></div>}
