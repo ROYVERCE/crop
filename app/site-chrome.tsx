@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSite } from "./site";
 import WaitlistForm from "./waitlist-form";
 function BrandIcon({kind}:{kind:"x"|"instagram"|"mail"}) {
@@ -10,7 +10,7 @@ function BrandIcon({kind}:{kind:"x"|"instagram"|"mail"}) {
  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 export function SiteHeader(){
- const {t,language,setLanguage,theme,toggleTheme}=useSite(); const pathname=usePathname(); const [open,setOpen]=useState(false);
+ const {t,language,setLanguage,theme,toggleTheme}=useSite(); const pathname=usePathname(); const [open,setOpen]=useState(false); useEffect(()=>{setOpen(false);},[pathname]); useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpen(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[open]);
  if(pathname.startsWith("/wallet")||pathname.startsWith("/signin")||pathname.startsWith("/auth")) return null;
  const links=[{href:"/",label:t("navHome")},{href:"/about",label:language==="sw"?"Kuhusu":"About"},{href:"/ctzs",label:"cTZS"},{href:"/ctzs/documentation",label:language==="sw"?"Nyaraka":"Docs"}];
  return <header className="site-header"><div className="header-inner">
