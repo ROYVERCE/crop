@@ -94,8 +94,11 @@ Email/Google authentication is an application account. It does not create, impor
 7. Apply `supabase/migrations/0004_profiles_handles.sql` to create verified wallet profiles and unique handles.
 8. Apply `supabase/migrations/0005_partnership_inquiries.sql` to store structured partnership enquiries.
 9. Review new enquiries in Supabase Table Editor under `partnership_inquiries`; update the `status` field as the team follows up.
-10. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
-11. Set `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain you control. The domain shown in the UI is not automatically configured for email or DNS routing.
+10. Apply `supabase/migrations/0006_wallet_avatar_storage.sql` to add the public profile-avatar bucket and owner-scoped upload policies.
+11. No additional avatar storage environment variable is required; the app uses the configured Supabase project.
+12. Review the `/terms` and `/privacy` pages before enabling public account creation; obtain local legal review before any production financial launch.
+13. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
+14. Set `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain you control. The domain shown in the UI is not automatically configured for email or DNS routing.
 
 The cTZS guide is available in [docs/CTZS.md](docs/CTZS.md) and on the website at `/ctzs/documentation`.
 
@@ -131,3 +134,12 @@ Before substantial public traffic, add durable API rate limiting and spam contro
 ## Cross-border payments
 
 CROP's cross-border payment model is a proposed direction, not a live remittance service. A future corridor would require licensed funding and payout partners, compliant FX quotes, liquidity, customer checks, settlement, reconciliation, dispute handling and local regulatory review. No live M-Pesa payout, bank payout, fiat FX or cTZS redemption is currently available. See [docs/CTZS.md](docs/CTZS.md#13-cross-border-payments-proposed-direction).
+
+
+## Wallet account, avatar and legal setup
+
+All `/wallet` routes are protected by the CROP account session. Users sign in or create an account first, then connect an external EVM wallet through Reown AppKit. Email/Google authentication does not create or custody an on-chain wallet. Account creation and sign-in require acceptance of the CROP Terms of Service and Privacy Policy.
+
+Apply `supabase/migrations/0006_wallet_avatar_storage.sql` after migrations 0003–0005. This creates the `crop-profile-avatars` public-read bucket with 2 MB image limits and owner-folder write policies. Profile photos use the existing Supabase project credentials; no separate avatar API key is required.
+
+The preferred fiat display currency (`TZS` or `USD`) is stored in local browser storage. The testnet prototype does not yet convert balances into live fiat estimates and continues to show native token units until a reliable pricing source is integrated. Read the [Terms of Service](/terms) and [Privacy Policy](/privacy); these project-level draft notices require local legal review before production.
