@@ -8,8 +8,8 @@ import { useSite } from "../../site";
 
 const FUJI = 43113;
 const USDC = "0x5425890298aed601595a70AB815c96711a31Bc65";
-const CTZS = process.env.NEXT_PUBLIC_CTZS_ADDRESS as `0x${string}`;
-const POOL = process.env.NEXT_PUBLIC_CONVERSION_CONTRACT_ADDRESS as `0x${string}`;
+const CTZS = (process.env.NEXT_PUBLIC_CTZS_ADDRESS || "0x0357d6052749457223700028b0870908865AAd10") as `0x${string}`;
+const POOL = (process.env.NEXT_PUBLIC_CONVERSION_CONTRACT_ADDRESS || "0xC36915509a63Cd9986496574537c4Bd92e5103DE") as `0x${string}`;
 const abi = parseAbi(["function rate() view returns (uint256)", "function buy(uint256,uint256)", "function sell(uint256,uint256)"]);
 const show = (v?: bigint) => v === undefined ? "…" : Number(formatUnits(v, 6)).toLocaleString();
 
