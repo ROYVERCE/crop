@@ -93,9 +93,9 @@ Email/Google authentication is an application account. It does not create, impor
 6. Apply `supabase/migrations/0003_waitlist.sql` to create the private waitlist table.
 7. Apply `supabase/migrations/0004_profiles_handles.sql` to create verified wallet profiles and unique handles.
 8. Apply `supabase/migrations/0005_partnership_inquiries.sql` to store structured partnership enquiries.
-9. Review new enquiries in Supabase Table Editor under `partnership_inquiries`; update the `status` field as the team follows up.
-10. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
-11. Set `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain you control. The domain shown in the UI is not automatically configured for email or DNS routing.
+9. Review new enquiries in Supabase Table Editor under `partnership_inquiries`; update the `status` field as the team follows up.\n10. Apply `supabase/migrations/0006_wallet_avatar_storage.sql` to add the public profile-avatar bucket and owner-scoped upload policies.\n11. No additional avatar storage environment variable is required; the app uses the configured Supabase project.\n12. Review the `/terms` and `/privacy` pages before enabling public account creation; obtain local legal review before any production financial launch.
+13. Set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for Reown wallet connection.
+14. Set `NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN` to a domain you control. The domain shown in the UI is not automatically configured for email or DNS routing.
 
 The cTZS guide is available in [docs/CTZS.md](docs/CTZS.md) and on the website at `/ctzs/documentation`.
 
