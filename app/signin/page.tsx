@@ -2,11 +2,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAppKit } from "@reown/appkit/react";
 import { getSupabaseBrowserClient } from "../auth-client";
 import { useSite } from "../site";
 export default function SignIn(){
- const {language}=useSite();const sw=language==="sw";const router=useRouter();const {open}=useAppKit();
+ const {language}=useSite();const sw=language==="sw";const router=useRouter();
  const [mode,setMode]=useState<"signin"|"signup">("signin");const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [show,setShow]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [accepted,setAccepted]=useState(false);
  async function submit(e:React.FormEvent){e.preventDefault();if(!accepted){setMessage("Please accept the Terms of Service and Privacy Policy to continue.");return;}setBusy(true);setMessage("");try{const supabase=getSupabaseBrowserClient();const result=mode==="signin"?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/auth/callback",data:{accepted_legal_version:"2026-12-30",accepted_legal_at:new Date().toISOString()}}});if(result.error)throw result.error;if(mode==="signin"){const {error:legalError}=await supabase.auth.updateUser({data:{accepted_legal_version:"2026-12-30",accepted_legal_at:new Date().toISOString()}});if(legalError)throw legalError;}if(mode==="signup"&&!result.data.session){setMessage(sw?"Angalia barua pepe yako ili kuthibitisha akaunti.":"Check your email to confirm your account.");}else router.push("/wallet");}catch(err){setMessage((err as Error).message);}finally{setBusy(false);}}
  async function google(){if(!accepted){setMessage("Please accept the Terms of Service and Privacy Policy to continue.");return;}try{setBusy(true);const s=getSupabaseBrowserClient();const {error}=await s.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/auth/callback"}});if(error)throw error;}catch(e){setMessage((e as Error).message);setBusy(false);}}
