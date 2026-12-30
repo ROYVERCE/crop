@@ -121,7 +121,7 @@
  .wallet-mobile-nav a:hover{background:var(--surface-2);color:var(--text)}
  .wallet-app{padding:20px 12px 100px}
  .wallet-layout{display:block}
- .wallet-sidebar{position:fixed;z-index:39;left:0;right:0;bottom:62px;top:auto;width:100%;height:auto;min-height:0;padding:6px 9px;display:flex;flex-direction:row;align-items:center;gap:4px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);overflow-x:auto;box-shadow:0 -12px 35px rgba(0,0,0,.16)}
+ .wallet-sidebar{position:fixed;z-index:39;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;min-height:0;padding:6px 9px calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:row;align-items:center;gap:4px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);overflow-x:auto;box-shadow:0 -12px 35px rgba(0,0,0,.16)}
  .wallet-sidebar .wallet-brand,.wallet-sidebar .wallet-side-label,.wallet-sidebar .wallet-side-bottom{display:none}
  .wallet-sidebar>button,.wallet-sidebar>a:not(.wallet-brand){flex:1 0 auto;justify-content:center;gap:5px;padding:10px 9px;font-size:9px;white-space:nowrap}
  .wallet-sidebar>button span,.wallet-sidebar>a span{font-size:14px;width:auto}
