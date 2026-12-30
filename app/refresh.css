@@ -1,0 +1,25 @@
+html body,body *:not(code):not(pre){font-family:"Inter Variable",system-ui,sans-serif!important}
+body .site-header *,body h1,body h1 *,body h2{font-family:"Sora Variable",system-ui,sans-serif!important}
+main{animation:fade .5s ease both}
+@keyframes fade{from{opacity:0}}
+@supports (animation-timeline:view()){main section{animation:fade linear both;animation-timeline:view();animation-range:entry 0% entry 35%}}
+a,button{transition:background-color .2s,color .2s,border-color .2s,scale .2s}
+button:active{scale:.97}
+.money-motion{max-width:900px;margin:48px auto;padding:0 20px;text-align:center}
+.money-motion svg{width:100%;height:auto;fill:currentColor;font-size:14px}
+.money-motion .route{fill:none;stroke:#e84142;stroke-width:2;stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.coin3d{width:180px;height:180px;margin:0 auto 16px;position:relative;transform-style:preserve-3d;animation:spin 8s linear infinite}
+.coin3d img{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden}
+.coin3d img+img{transform:rotateY(180deg)}
+@keyframes spin{to{transform:rotateY(360deg)}}
+.dots{font-size:22px;line-height:1}
+.signin-facts{margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.7}
+@media(max-width:820px){
+ main:has(.wallet-standalone),.wallet-standalone,.wallet-route-content,.wallet-app,.wallet-layout{animation:none!important;transform:none!important;filter:none!important;backdrop-filter:none!important;contain:none!important}
+ .wallet-sidebar{display:none!important}
+ .wallet-app .wallet-action-dock{display:grid!important;position:fixed!important;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:1000;background:#17181d}
+ .wallet-main{padding-bottom:110px!important}
+ .wallet-action-dock button,.wallet-action-dock a{font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
