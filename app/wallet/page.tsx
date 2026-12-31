@@ -33,7 +33,7 @@ export default function Wallet(){
  useEffect(()=>{const q=new URLSearchParams(location.search);const recipient=q.get("to");const amt=q.get("amount");if(recipient){setTo(recipient);setMode("send");}if(amt)setAmount(amt);},[]);
  let units=0n;try{if(/^\d+(\.\d{1,6})?$/.test(amount))units=parseUnits(amount,6);}catch{}
  const balance=token.data??0n;const busy=isPending|| (!!hash&&receipt.isLoading);
- const displayBalance=token.data===undefined?"—":Number(formatUnits(balance,6)).toLocaleString(undefined,{maximumFractionDigits:4});
+ const displayBalance=Number(formatUnits(balance,6)).toLocaleString(undefined,{maximumFractionDigits:4});
  useEffect(()=>{if(receipt.data?.status!=="success"||!hash)return;try{const existing=JSON.parse(localStorage.getItem("crop-demo-activity")||"[]") as DemoItem[];if(existing.some(item=>item.txHash===hash))return;const item:DemoItem={id:hash,kind:"transfer",amount,asset:symbol,txHash:hash,createdAt:new Date().toISOString(),status:"Confirmed on Avalanche Fuji"};const next=[item,...existing].slice(0,30);localStorage.setItem("crop-demo-activity",JSON.stringify(next));setDemoItems(next);}catch{/* Keep the on-chain confirmation visible even if local history storage is unavailable. */}},[receipt.data?.status,hash]);
  const status=error?"Not sent: "+error.message.split("\n")[0]:receipt.data?.status==="success"?"Transaction confirmed":receipt.data?.status==="reverted"?"Transaction reverted":hash?"Waiting for confirmation":"";
  async function send(){if(!TOKEN||!address||!to||!units||units>balance||busy)return;let recipient=to.trim();if(!isAddress(recipient)){try{const r=await fetch("/api/handles?handle="+encodeURIComponent(recipient));const d=await r.json();if(!r.ok)throw new Error(d.error||"Payment handle not found");recipient=d.walletAddress;}catch(e){setDemoNotice((e as Error).message);return;}}if(!isAddress(recipient)){setDemoNotice("Recipient is not a valid wallet address.");return;}setDemoNotice("");writeContract({address:TOKEN,abi:erc20Abi,functionName:"transfer",args:[recipient as `0x${string}`,units],chainId:FUJI});}
@@ -43,7 +43,7 @@ export default function Wallet(){
  const TEST_TZS_PER_USD=2500;
  const loaded=ctzsToken.data!==undefined||usdcToken.data!==undefined;
  const tzs=Number(formatUnits(balance,6))*(symbol==="USDC"?TEST_TZS_PER_USD:1);
- const fiat=token.data===undefined?"—":(displayCurrency==="USD"?tzs/TEST_TZS_PER_USD:tzs).toLocaleString(undefined,{maximumFractionDigits:2});
+ const fiat=(displayCurrency==="USD"?tzs/TEST_TZS_PER_USD:tzs).toLocaleString(undefined,{maximumFractionDigits:2});
  const assetName=symbol==="cTZS"?"CROP Tanzanian Shilling (test)":"USD Coin (Fuji test)";
  const demoTotal=useMemo(()=>demoItems.length,[demoItems]);
  return <div className="wallet-app">

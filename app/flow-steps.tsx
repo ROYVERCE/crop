@@ -1,11 +1,11 @@
-const SHAPES=["M20 30L100 30L100 90L20 90L20 60L60 60","M60 20L90 45L75 90L45 90L30 45L60 20","M20 60L70 60L60 30L105 60L60 90L70 60","M60 15L100 40L100 80L60 105L20 80L20 40"];
+const ICONS=[
+ "M8 16h32v24H8zM8 16l24-8v8M30 28h10",
+ "M24 22a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM10 40c2-18 26-18 28 0",
+ "M6 24l36-16-12 34-7-13zM23 29l19-21",
+ "M10 18h28l-8-8M38 30H10l8 8"];
 export default function FlowSteps({frames}:{frames:readonly (readonly string[])[]}){
- const loop=[...SHAPES,SHAPES[0]].join(";");
- return <div className="flow">
-  <svg viewBox="0 0 120 120" className="flow-morph" aria-hidden="true"><path d={SHAPES[0]}><animate attributeName="d" dur="8s" repeatCount="indefinite" values={loop}/></path></svg>
-  <ol>{frames.map((f,i)=><li key={f[0]} style={{animationDelay:i*2+"s"}}>
-   <span>{i+1}</span><b>{f[0]}</b><p>{f[1]}</p>
-   {i<frames.length-1&&<svg viewBox="0 0 20 40" aria-hidden="true"><path d="M10 0Q0 20 10 40"><animate attributeName="d" dur="2s" repeatCount="indefinite" values="M10 0Q0 20 10 40;M10 0Q20 20 10 40;M10 0Q0 20 10 40"/></path></svg>}
-  </li>)}</ol>
- </div>;
+ return <ol className="flow">{frames.map((f,i)=><li key={f[0]} style={{"--d":i*2+"s"} as React.CSSProperties}>
+  <div className="flow-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d={ICONS[i]} pathLength="1"/></svg></div>
+  <div><small>Step {i+1}</small><b>{f[0]}</b><p>{f[1]}</p></div>
+ </li>)}</ol>;
 }
