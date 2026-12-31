@@ -1,26 +1,29 @@
 "use client";
-import { useState } from "react";
-import { isAddress } from "viem";
-import { useAccount } from "wagmi";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import QRCode from "qrcode";
+import {useAccount} from "wagmi";
+import {getSupabaseBrowserClient} from "../../auth-client";
 import "../wallet.css";
-import { useSite } from "../../site";
-
-export default function RequestPayment() {
-  const { t } = useSite();
-  const { address } = useAccount();
-  const [to, setTo] = useState("");
-  const [amount, setAmount] = useState("");
-  const [link, setLink] = useState("");
-  const recipient = to || address || "";
-  const valid = isAddress(recipient) && /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
-  return (
-    <div className="wl"><div className="wl-card">
-      <h1>{t("requestTitle")}</h1>
-      <label>{t("yourAddress")}<input value={recipient} onChange={(e) => { setTo(e.target.value.trim()); setLink(""); }} placeholder="0x…" /></label>
-      <label>{t("amountCtzs")}<input value={amount} inputMode="decimal" onChange={(e) => { setAmount(e.target.value.trim()); setLink(""); }} placeholder="0" /></label>
-      <button className="wl-btn" disabled={!valid} onClick={() => setLink(`${location.origin}/wallet?${new URLSearchParams({ to: recipient, amount }).toString()}`)}>{t("createLink")}</button>
-      {link && <><p className="wl-address">{link}</p><button className="wl-btn" onClick={() => navigator.clipboard.writeText(link)}>{t("copyLink")}</button></>}
-      <p className="wl-note">{t("testOnly")}</p>
-    </div></div>
-  );
+export default function RequestPayment(){
+ const {address}=useAccount();const [p,setP]=useState<{handle?:string;wallet_address?:string}|null>(null);
+ const [amount,setAmount]=useState("");const [link,setLink]=useState("");const [qr,setQr]=useState("");const [copied,setCopied]=useState(false);
+ useEffect(()=>{(async()=>{try{const t=(await getSupabaseBrowserClient().auth.getSession()).data.session?.access_token;if(!t)return;const r=await fetch("/api/profile",{headers:{Authorization:"Bearer "+t}});if(r.ok)setP((await r.json()).profile);}catch{}})();},[]);
+ const to=p?.handle||address||p?.wallet_address;const valid=!!to&&/^\d+(\.\d{1,6})?$/.test(amount)&&Number(amount)>0;
+ const name=p?.handle?p.handle+"@"+(process.env.NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN||"crop-ctzs.vercel.app"):to;
+ async function create(){const l=`${location.origin}/wallet?${new URLSearchParams({to:to!,amount})}`;setLink(l);setQr(await QRCode.toDataURL(l,{width:440,margin:1}));}
+ async function share(){try{if(navigator.share)await navigator.share({title:"Pay me on CROP",url:link});else{await navigator.clipboard.writeText(link);setCopied(true);}}catch{}}
+ return <main className="req"><Link href="/wallet">← Wallet</Link>
+  <section>{!link?<>
+   <h1>Request money</h1>
+   <label className="req-amount"><input autoFocus inputMode="decimal" placeholder="0" aria-label="Amount in cTZS" value={amount} onChange={e=>setAmount(e.target.value.replace(/[^\d.]/g,""))}/><span>cTZS</span></label>
+   <div className="req-chips">{[1000,5000,10000,50000].map(n=><button key={n} onClick={()=>setAmount(String(n))}>{n.toLocaleString()}</button>)}</div>
+   <p>{to?"Paid to "+name:<>Connect your wallet or <Link href="/wallet/profile">create your CROP name</Link>.</>}</p>
+   <button className="req-go" disabled={!valid} onClick={create}>Create request</button>
+  </>:<>
+   <h1>{Number(amount).toLocaleString()} cTZS</h1><p>{name}</p><img src={qr} alt="Payment request QR code" width="220" height="220"/>
+   <button className="req-go" onClick={share}>{copied?"Link copied":"Share link"}</button>
+   <button onClick={()=>{setLink("");setCopied(false);}}>New request</button>
+  </>}</section>
+ </main>;
 }

@@ -8,8 +8,8 @@ import "./wallet.css";
 export default function WalletLayout({children}:{children:React.ReactNode}){
  const pathname=usePathname();const router=useRouter();const [ready,setReady]=useState(false);
  useEffect(()=>{const supabase=getSupabaseBrowserClient();let active=true;
-  supabase.auth.getSession().then(({data})=>{if(!active)return;const session=data.session;if(!session||session.user.user_metadata?.accepted_legal_version!=="2026-12-30"){router.replace("/signin?next="+encodeURIComponent(pathname)+"&legal=required");return;}setReady(true);});
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)router.replace("/signin?next="+encodeURIComponent(pathname));else if(active&&session.user.user_metadata?.accepted_legal_version==="2026-12-30")setReady(true);else if(active)router.replace("/signin?next="+encodeURIComponent(pathname)+"&legal=required");});
+  supabase.auth.getSession().then(({data})=>{if(!active)return;const session=data.session;if(!session||session.user.user_metadata?.accepted_legal_version!=="2026-12-30"){router.replace("/signin?next="+encodeURIComponent(pathname+window.location.search)+"&legal=required");return;}setReady(true);});
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)router.replace("/signin?next="+encodeURIComponent(pathname+window.location.search));else if(active&&session.user.user_metadata?.accepted_legal_version==="2026-12-30")setReady(true);else if(active)router.replace("/signin?next="+encodeURIComponent(pathname+window.location.search)+"&legal=required");});
   return()=>{active=false;subscription.unsubscribe();};
  },[pathname,router]);
  if(!ready)return <div className="wallet-boot"><img src="/crop-mark.svg" width="48" height="48" alt="CROP"/><span>SECURE WALLET WORKSPACE</span><p>Checking your CROP account…</p></div>;
