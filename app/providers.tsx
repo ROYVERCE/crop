@@ -12,7 +12,7 @@ createAppKit({
   adapters: [adapter], projectId, networks: [avalancheFuji], defaultNetwork: avalancheFuji,
   metadata: { name: "CROP", description: "Testnet wallet for cTZS and USDC", url: "https://crop-ctzs.vercel.app", icons: ["https://crop-ctzs.vercel.app/crop-mark.svg"] },
   features: { email: true, socials: ["google"], analytics: false, swaps: false, onramp: false },
-  themeMode: "dark", themeVariables: { "--w3m-accent": "#E84142" },
+  themeMode: "dark", themeVariables: { "--w3m-accent": "#8a6446" },
 });
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [qc] = useState(() => new QueryClient());

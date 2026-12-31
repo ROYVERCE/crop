@@ -11,6 +11,9 @@ export default function RequestPayment(){
  useEffect(()=>{(async()=>{try{const t=(await getSupabaseBrowserClient().auth.getSession()).data.session?.access_token;if(!t)return;const r=await fetch("/api/profile",{headers:{Authorization:"Bearer "+t}});if(r.ok)setP((await r.json()).profile);}catch{}})();},[]);
  const to=p?.handle||address||p?.wallet_address;const valid=!!to&&/^\d+(\.\d{1,6})?$/.test(amount)&&Number(amount)>0;
  const name=p?.handle?p.handle+"@"+(process.env.NEXT_PUBLIC_PAYMENT_HANDLE_DOMAIN||"crop-ctzs.vercel.app"):to;
+ const wallet=address||p?.wallet_address;const [done,setDone]=useState("");
+ const rows=[["CROP name",p?.handle?name:undefined],["Wallet address",wallet]].filter(x=>x[1]) as string[][];
+ const ids=<div className="req-ids">{rows.map(([k,v])=><div key={k}><span><small>{k}</small>{v}</span><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(v);setDone(k);}catch{}}}>{done===k?"Copied":"Copy"}</button></div>)}</div>;
  async function create(){const l=`${location.origin}/wallet?${new URLSearchParams({to:to!,amount})}`;setLink(l);setQr(await QRCode.toDataURL(l,{width:440,margin:1}));}
  async function share(){try{if(navigator.share)await navigator.share({title:"Pay me on CROP",url:link});else{await navigator.clipboard.writeText(link);setCopied(true);}}catch{}}
  return <main className="req"><Link href="/wallet">← Wallet</Link>
@@ -18,10 +21,10 @@ export default function RequestPayment(){
    <h1>Request money</h1>
    <label className="req-amount"><input autoFocus inputMode="decimal" placeholder="0" aria-label="Amount in cTZS" value={amount} onChange={e=>setAmount(e.target.value.replace(/[^\d.]/g,""))}/><span>cTZS</span></label>
    <div className="req-chips">{[1000,5000,10000,50000].map(n=><button key={n} onClick={()=>setAmount(String(n))}>{n.toLocaleString()}</button>)}</div>
-   <p>{to?"Paid to "+name:<>Connect your wallet or <Link href="/wallet/profile">create your CROP name</Link>.</>}</p>
+   {rows.length?ids:<p>Connect your wallet or <Link href="/wallet/profile">create your CROP name</Link>.</p>}
    <button className="req-go" disabled={!valid} onClick={create}>Create request</button>
   </>:<>
-   <h1>{Number(amount).toLocaleString()} cTZS</h1><p>{name}</p><img src={qr} alt="Payment request QR code" width="220" height="220"/>
+   <h1>{Number(amount).toLocaleString()} cTZS</h1>{ids}<img src={qr} alt="Payment request QR code" width="220" height="220"/>
    <button className="req-go" onClick={share}>{copied?"Link copied":"Share link"}</button>
    <button onClick={()=>{setLink("");setCopied(false);}}>New request</button>
   </>}</section>

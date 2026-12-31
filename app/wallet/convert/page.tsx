@@ -4,6 +4,7 @@ import { erc20Abi, formatUnits, parseAbi, parseUnits } from "viem";
 import { useAccount, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
 import {useAppKit} from "@reown/appkit/react";
 import "../wallet.css";
+import Link from "next/link";
 import { useSite } from "../../site";
 
 const FUJI = 43113;
@@ -60,19 +61,26 @@ export default function Convert() {
     setBusy(false);
   }
 
+  const sym = buying ? "USDC" : "cTZS", other = buying ? "cTZS" : "USDC";
+  const icon = (x: string) => <span className="cv-token"><img src={x === "USDC" ? "/usdc-coin.svg" : "/ctzs-coin.svg"} alt="" width="28" height="28" />{x}</span>;
   return (
-    <div className="wl wallet-convert-page"><div className="wl-card">
-      <div className="wl-top"><div><span className="eyebrow">CROP WALLET / EXCHANGE</span><h1>{t("convertTitle")}</h1></div><appkit-button balance="hide" /></div>
-      <label><span className="convert-token-label"><img src={buying?"/usdc-coin.svg":"/ctzs-coin.svg"} alt="" width="30" height="30"/>{t("youPay")} ({buying ? "USDC" : "cTZS"}) · {t("balance")}: {address ? show(balance) : "…"}</span>
-        <input value={amount} inputMode="decimal" placeholder="0" disabled={busy} onChange={(e) => setAmount(e.target.value.trim())} />
-      </label>
-      <button className="wl-btn" aria-label="Swap direction" disabled={busy} onClick={() => { setBuying(!buying); setAmount(""); setStatus(""); setHash(""); }}>⇅</button>
-      <div className="wl-balance"><span className="convert-token-label"><img src={buying?"/ctzs-coin.svg":"/usdc-coin.svg"} alt="" width="30" height="30"/>{t("youReceive")} · {buying ? "cTZS" : "USDC"}</span><strong>{show(out)}</strong></div>
-      <p className="wl-note">{t("testRate")}: 1 USDC = {rate?.toString() ?? "…"} cTZS. This is a testnet contract rate, not a live market quote or guaranteed redemption price.</p>
-      {problem && <p className="wl-note">{problem}</p>}
-      {!address?<button className="wl-btn" onClick={()=>open({view:"Connect"})}>Connect wallet to continue</button>:chainId!==FUJI?<button className="wl-btn" onClick={() => switchChain({ chainId: FUJI })}>{t("switchNetwork")}</button>:<button className="wl-btn" disabled={busy || out === 0n || !!problem} onClick={convert}>{busy ? t("working") : t("convertAction")}</button>}
-      <p className="wl-note" role="status">{status}</p>
+    <div className="cv">
+      <div className="cv-head"><Link href="/wallet">← Wallet</Link><h1>Convert</h1></div>
+      <div className="cv-box">
+        <small>You pay · Balance {address ? show(balance ?? 0n) : "0"}</small>
+        <div><input aria-label={"Amount in " + sym} value={amount} inputMode="decimal" placeholder="0" disabled={busy} onChange={(e) => setAmount(e.target.value.trim())} />{icon(sym)}</div>
+        <button type="button" className="cv-max" disabled={busy || !balance} onClick={() => setAmount(formatUnits(balance ?? 0n, 6))}>Use max</button>
+      </div>
+      <button type="button" className={buying ? "cv-swap" : "cv-swap flipped"} aria-label="Swap direction" disabled={busy} onClick={() => { setBuying(!buying); setAmount(""); setStatus(""); setHash(""); }}>⇅</button>
+      <div className="cv-box">
+        <small>You receive</small>
+        <div><output>{units && rate ? show(out) : "0"}</output>{icon(other)}</div>
+      </div>
+      <p className="cv-rate"><span>Rate</span><b>{rate ? `1 USDC = ${Number(rate).toLocaleString()} cTZS` : "Loading…"}</b></p>
+      {units > 0n && problem && <p role="alert">{problem}</p>}
+      {!address ? <button className="cv-go" onClick={() => open({ view: "Connect" })}>Connect wallet</button> : chainId !== FUJI ? <button className="cv-go" onClick={() => switchChain({ chainId: FUJI })}>{t("switchNetwork")}</button> : <button className="cv-go" disabled={busy || out === 0n || !!problem} onClick={convert}>{busy ? t("working") : units ? t("convertAction") : "Enter an amount"}</button>}
+      <p role="status">{status}</p>
       {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">{t("viewExplorer")}</a>}
-    </div></div>
+    </div>
   );
 }
