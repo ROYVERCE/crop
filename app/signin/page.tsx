@@ -107,8 +107,7 @@ export default function SignIn() {
 
           <ul className="signin-facts">
             <li>No wallet is needed to sign in or create an account.</li>
-            <li>This is a test version. No real money moves.</li>
-            <li>CROP never asks for your recovery phrase.</li>
+                        <li>CROP never asks for your recovery phrase.</li>
           </ul>
 
           <form className="signin-form" onSubmit={submit}>
@@ -137,7 +136,7 @@ export default function SignIn() {
           <Link className="signin-home" href="/">← Back to CROP website</Link>
         </section>
       </section>
-      <footer className="signin-footer"><span>© {new Date().getFullYear()} CROP</span><nav><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:classicroykizzy@gmail.com">Support</a></nav><span>AVALANCHE FUJI / TESTNET</span></footer>
+      <footer className="signin-footer"><span>© {new Date().getFullYear()} CROP</span><nav><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:classicroykizzy@gmail.com">Support</a></nav><span>AVALANCHE FUJI</span></footer>
     </main>
   );
 }
