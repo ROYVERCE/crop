@@ -46,8 +46,8 @@ button:active{scale:.97}
 .wallet-balance-panel{position:relative;overflow:hidden;isolation:isolate}
 .wallet-balance-panel::after{content:"";position:absolute;z-index:-1;right:-50px;top:10%;width:280px;height:280px;background:url(/ctzs-coin.svg) center/contain no-repeat;opacity:.3;-webkit-mask-image:linear-gradient(to left,#000 30%,transparent);mask-image:linear-gradient(to left,#000 30%,transparent);animation:drift 6s ease-in-out infinite alternate}
 @keyframes drift{to{translate:-30px 14px;rotate:14deg}}
-.wallet-route-content .wallet-panel{text-align:center;margin-inline:auto;max-width:560px}
-.wallet-route-content .wallet-panel button,.wallet-route-content .wallet-panel a{width:auto!important;display:inline-flex;justify-content:center;margin:8px auto;padding:10px 20px}
+.wallet-subpage .wallet-panel{text-align:center;margin-inline:auto;max-width:560px}
+.wallet-subpage .wallet-panel button,.wallet-subpage .wallet-panel a{width:auto!important;display:inline-flex;justify-content:center;margin:8px auto;padding:10px 20px}
 .partners,.docs,.req{max-width:760px;margin:0 auto;padding:40px 20px}
 .needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:24px 0}
 .needs article{border:1px solid #8884;border-radius:16px;padding:18px;animation:reveal .7s both}
