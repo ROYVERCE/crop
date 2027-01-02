@@ -66,7 +66,8 @@ export default function SignIn() {
       if (mode === "signup" && !result.data.session) setSentTo(email.trim());
       else router.replace(destination);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "We couldn't complete sign in. Please try again.");
+      const text = err instanceof Error ? err.message : "";
+      setMessage(/sending.*email/i.test(text) ? "We could not send the confirmation email. Please try again later, or use Continue with Google." : text || "We couldn't complete sign in. Please try again.");
     } finally { setBusy(false); }
   }
 

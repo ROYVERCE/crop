@@ -5,13 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { useDisconnect } from "@reown/appkit/react";
 import { useSite } from "../site";
 import { logout } from "./logout";
+import Icon, { type IconName } from "../icons";
 
 export type MenuProfile = { handle?: string; display_name?: string; avatar_color?: string; avatar_url?: string | null } | null;
 
-const LINKS = [
-  ["/wallet", "Home", "⌂"], ["/wallet?tab=send", "Send", "↗"], ["/wallet?tab=receive", "Receive", "↙"],
-  ["/wallet/convert", "Convert", "⇄"], ["/wallet/request", "Request payment", "▣"], ["/wallet/profile", "Profile", "◉"],
-  ["/wallet/refer", "Refer a friend", "♡"], ["/wallet/settings", "Settings", "⚙"],
+const LINKS: [string, string, IconName][] = [
+  ["/wallet/profile", "Profile", "profile"], ["/wallet/settings", "Settings", "settings"], ["/wallet/refer", "Refer a friend", "gift"],
 ];
 
 export default function AppMenu({ profile, trigger }: { profile: MenuProfile; trigger: "avatar" | "dots" }) {
@@ -38,10 +37,11 @@ export default function AppMenu({ profile, trigger }: { profile: MenuProfile; tr
     {open && <div className="am-panel">
       <div className="am-user">{avatar}<div><b>{name}</b><small>Signed in</small></div></div>
       <nav aria-label="App pages">{LINKS.map(([href, label, icon]) =>
-        <Link key={href} href={href} onClick={() => setOpen(false)}><i aria-hidden="true">{icon}</i>{label}</Link>)}
-        <a href="mailto:classicroykizzy@gmail.com?subject=CROP%20feedback"><i aria-hidden="true">✉</i>Send feedback</a>
+        <Link key={href} href={href} onClick={() => setOpen(false)}><Icon name={icon} size={18} />{label}</Link>)}
+        <a href="tel:+255614303771"><Icon name="phone" size={18} />Call support</a>
+        <a href="mailto:classicroykizzy@gmail.com?subject=CROP%20feedback"><Icon name="mail" size={18} />Send feedback</a>
       </nav>
-      <button type="button" className="am-out" onClick={() => logout(disconnect)}><i aria-hidden="true">⇥</i>Sign out</button>
+      <button type="button" className="am-out" onClick={() => logout(disconnect)}><Icon name="out" size={18} />Sign out</button>
       <div className="am-theme"><small>Theme</small><div role="group" aria-label="Theme">
         {(["light", "dark", "system"] as const).map(v =>
           <button key={v} type="button" aria-pressed={themePref === v} onClick={() => setThemePref(v)}>

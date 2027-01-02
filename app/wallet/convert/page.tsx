@@ -3,6 +3,7 @@ import { useState } from "react";
 import { erc20Abi, formatUnits, parseAbi, parseUnits } from "viem";
 import { useAccount, useBalance, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
 import {useAppKit} from "@reown/appkit/react";
+import PoolCheck from "./pool-check";
 import { maxInput, problem as check, quote } from "../../../lib/convert";
 import { useSite } from "../../site";
 
@@ -53,6 +54,7 @@ export default function Convert() {
       const a = await writeContractAsync({ address: from, abi: erc20Abi, functionName: "approve", args: [POOL, spend], chainId: FUJI });
       if ((await client!.waitForTransactionReceipt({ hash: a })).status !== "success") throw new Error("Approval failed");
       setStatus(t("confirm"));
+      await client!.simulateContract({ account: address, address: POOL, abi, functionName: buying ? "buy" : "sell", args: [units, out] });
       const h = await writeContractAsync({ address: POOL, abi, functionName: buying ? "buy" : "sell", args: [units, out], chainId: FUJI });
       setHash(h); setStatus(t("converting"));
       if ((await client!.waitForTransactionReceipt({ hash: h })).status !== "success") throw new Error("Conversion failed");
@@ -93,7 +95,8 @@ export default function Convert() {
         <button type="button" className="cv-go" onClick={convert} disabled={!!problem}>Confirm</button>
         <button type="button" className="cv-cancel" onClick={() => setReview(false)}>Cancel</button>
       </div></div>}
-      <p role="status">{status}</p>
+      <p role="status">{busy && <i className="spin" />}{status}</p>
+      <PoolCheck address={address} chainId={chainId} pool={POOL} usdc={USDC} ctzs={CTZS} />
       {hash && <a href={`https://testnet.snowtrace.io/tx/${hash}`} target="_blank" rel="noreferrer">{t("viewExplorer")}</a>}
     </div>
   );

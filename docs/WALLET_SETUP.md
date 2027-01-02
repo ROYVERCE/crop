@@ -15,6 +15,10 @@ Use your own SMTP. Without a custom domain, a Gmail account works for testing:
    to Redirect URLs.
 5. Create an account with an address that is not on your Supabase team and check it arrives.
 
+If the Auth logs show `535 5.7.8 Username and Password not accepted`, Gmail refused the password:
+use the 16-character App password (not your normal password) and the full Gmail address as username.
+Test with an address that has no CROP account yet.
+
 Keep the app password in Supabase only. Never commit it.
 
 ## 3. Conversion pool

@@ -1,14 +1,49 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useState} from "react";
-import {logout} from "../logout";
-import {useSite} from "../../site";
-import {useAccount,useChainId} from "wagmi";
-import {useAppKit,useDisconnect} from "@reown/appkit/react";
-export default function WalletSettings(){
- const {language,setLanguage,theme,toggleTheme}=useSite();const {address}=useAccount();const chainId=useChainId();const {open}=useAppKit();const {disconnect}=useDisconnect();
- const [currency,setCurrency]=useState<"TZS"|"USD">("TZS");const [saved,setSaved]=useState(false);
- useEffect(()=>{const value=localStorage.getItem("crop-display-currency");if(value==="USD"||value==="TZS")setCurrency(value);},[]);
- function changeCurrency(value:"TZS"|"USD"){setCurrency(value);localStorage.setItem("crop-display-currency",value);setSaved(true);}
- return <div className="wallet-subpage"><div className="wallet-subhead"><span className="eyebrow">CROP WALLET / PREFERENCES</span><h1>Settings</h1><p>Manage your display preferences, payment identity and connected wallet. Settings are kept in this browser unless stated otherwise.</p></div><div className="settings-grid"><section className="wallet-panel"><h2>Display preferences</h2><div className="settings-row"><div><b>Preferred currency</b><small>Sets the currency of the balance on your wallet home screen.</small></div><div className="currency-choice"><button aria-pressed={currency==="TZS"} className={currency==="TZS"?"selected":""} onClick={()=>changeCurrency("TZS")}>Tanzanian shilling · TZS</button><button aria-pressed={currency==="USD"} className={currency==="USD"?"selected":""} onClick={()=>changeCurrency("USD")}>US dollar · USD</button></div></div><p className="wallet-footnote">{saved?"Preference saved on this device. ":""}Balances shown in other currencies are estimates.</p><div className="settings-row"><div><b>Theme</b><small>Choose how CROP looks on this device.</small></div><button onClick={toggleTheme}>{theme==="dark"?"Dark mode":"Warm light mode"} · Change</button></div><div className="settings-row"><div><b>Language</b><small>Switch between English and Kiswahili.</small></div><button onClick={()=>setLanguage(language==="en"?"sw":"en")}>{language==="en"?"English · Change":"Kiswahili · Change"}</button></div></section><section className="wallet-panel"><h2>Payment identity</h2><p className="wallet-footnote">Your handle and public profile picture are managed separately from your external wallet connection.</p><Link className="wallet-secondary" href="/wallet/profile">Profile & CROP name</Link></section><section className="wallet-panel"><h2>Wallet connection</h2><div className="settings-row"><div><b>Connected address</b><small>{address?address.slice(0,12)+"…"+address.slice(-8):"No wallet connected"}</small></div><button onClick={()=>open({view:"Account"})}>{address?"Manage":"Connect"}</button></div><div className="settings-row"><div><b>Network</b><small>{chainId===43113?"Avalanche Fuji":chainId?"Chain ID "+chainId:"Not connected"}</small></div></div>{address&&<button className="wallet-secondary wide" onClick={()=>disconnect()}>Disconnect wallet</button>}</section><section className="wallet-panel"><h2>Security and account</h2><ul className="settings-list"><li>CROP never needs your seed phrase or private key.</li><li>Check the chain and recipient before signing.</li><li>Top-up and withdrawal controls are demo simulations only.</li><li>Never send real funds to the Fuji test token contracts.</li><li>Sign out from your CROP account using the account controls on the workspace.</li></ul><div className="settings-legal-links"><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms of service</Link></div><button className="wallet-secondary wide" onClick={()=>logout(disconnect)}>Sign out of CROP account</button></section></div></div>;
+import { useEffect, useState } from "react";
+import { useAccount, useChainId } from "wagmi";
+import { useAppKit, useDisconnect } from "@reown/appkit/react";
+import { logout } from "../logout";
+import { useSite } from "../../site";
+import Icon, { type IconName } from "../../icons";
+
+function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return <div className="st-row"><span>{label}</span><div className="st-seg" role="group" aria-label={label}>
+    {options.map(([v, text]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{text}</button>)}</div></div>;
+}
+function Row({ href, icon, title, note }: { href: string; icon: IconName; title: string; note?: string }) {
+  return <a className="st-row st-link" href={href}><i><Icon name={icon} size={18} /></i><span>{title}{note && <small>{note}</small>}</span><b aria-hidden="true">›</b></a>;
+}
+
+export default function WalletSettings() {
+  const { language, setLanguage, themePref, setThemePref } = useSite();
+  const { address } = useAccount(); const chainId = useChainId();
+  const { open } = useAppKit(); const { disconnect } = useDisconnect();
+  const [currency, setCurrency] = useState<"TZS" | "USD">("TZS");
+  useEffect(() => { const v = localStorage.getItem("crop-display-currency"); if (v === "USD" || v === "TZS") setCurrency(v); }, []);
+  return <div className="st">
+    <h1>Settings</h1>
+    <h2>Account</h2>
+    <section><Link className="st-row st-link" href="/wallet/profile"><i><Icon name="profile" size={18} /></i><span>Profile and username</span><b aria-hidden="true">›</b></Link></section>
+    <h2>Preferences</h2>
+    <section>
+      <Seg label="Currency" value={currency} options={[["TZS", "TZS"], ["USD", "USD"]]} onChange={v => { setCurrency(v); localStorage.setItem("crop-display-currency", v); }} />
+      <Seg label="Theme" value={themePref} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={setThemePref} />
+      <Seg label="Language" value={language} options={[["en", "English"], ["sw", "Kiswahili"]]} onChange={setLanguage} />
+    </section>
+    <h2>Wallet</h2>
+    <section>
+      <div className="st-row"><span>{address ? address.slice(0, 8) + "…" + address.slice(-6) : "No wallet connected"}<small>{!address ? "Connect to see your balance" : chainId === 43113 ? "Avalanche Fuji" : "Wrong network"}</small></span>
+        <button type="button" className="st-btn" onClick={() => open({ view: address ? "Account" : "Connect" })}>{address ? "Manage" : "Connect"}</button></div>
+      {address && <button type="button" className="st-row st-link" onClick={() => disconnect()}><span>Disconnect wallet</span></button>}
+    </section>
+    <h2>Customer care</h2>
+    <section>
+      <Row href="tel:+255614303771" icon="phone" title="Call support" note="+255 614 303 771" />
+      <Row href="mailto:classicroykizzy@gmail.com?subject=CROP%20support" icon="mail" title="Email support" />
+    </section>
+    <p className="st-note">CROP never asks for your seed phrase or private key. This is a Fuji test app: never send real funds.</p>
+    <p className="st-note"><Link href="/privacy">Privacy policy</Link> · <Link href="/terms">Terms of service</Link></p>
+    <button type="button" className="st-out" onClick={() => logout(disconnect)}>Sign out</button>
+  </div>;
 }
