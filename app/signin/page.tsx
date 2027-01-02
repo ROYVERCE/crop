@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "../auth-client";
 import { useSite } from "../site";
+import { legalData } from "../../lib/legal";
+import { REFERRAL_CODE } from "../../lib/referral";
 
 function safeDestination(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/wallet";
@@ -33,42 +35,48 @@ export default function SignIn() {
   const [message, setMessage] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [emailFocused, setEmailFocused] = useState(false);
+  const [sentTo, setSentTo] = useState("");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("mode") === "signup") setMode("signup");
+    const ref = q.get("ref"); if (ref && REFERRAL_CODE.test(ref)) localStorage.setItem("crop-ref", ref);
+  }, []);
+  const callbackUrl = () => location.origin + "/auth/callback?next=" + encodeURIComponent(destination) + (mode === "signup" ? "&agreed=1" : "");
+  async function resend() {
+    setBusy(true); setMessage("");
+    const { error } = await getSupabaseBrowserClient().auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: location.origin + "/auth/callback?next=" + encodeURIComponent(destination) + "&agreed=1" } });
+    setMessage(error ? error.message : "Sent again. It can take a few minutes. Check spam too.");
+    setBusy(false);
+  }
   const validEmail = useMemo(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()), [email]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!accepted) { setMessage("Please accept the Terms of Service and Privacy Policy to continue."); return; }
+    if (mode === "signup" && !accepted) { setMessage("Please accept the Terms of Service and Privacy Policy to continue."); return; }
     setBusy(true); setMessage("");
     try {
       const supabase = getSupabaseBrowserClient();
       const result = mode === "signin"
         ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
         : await supabase.auth.signUp({ email: email.trim(), password, options: {
-            emailRedirectTo: location.origin + "/auth/callback?next=" + encodeURIComponent(destination),
-            data: { accepted_legal_version: "2026-12-30", accepted_legal_at: new Date().toISOString() },
+            emailRedirectTo: callbackUrl(),
+            data: { ...legalData(), referred_by: localStorage.getItem("crop-ref") },
           } });
       if (result.error) throw result.error;
-      if (mode === "signin") {
-        const { error } = await supabase.auth.updateUser({ data: {
-          accepted_legal_version: "2026-12-30", accepted_legal_at: new Date().toISOString(),
-        } });
-        if (error) throw error;
-      }
-      if (mode === "signup" && !result.data.session) {
-        setMessage(sw ? "Angalia barua pepe yako ili kuthibitisha akaunti." : "Check your inbox for the confirmation link. Your wallet stays protected until your email is verified.");
-      } else router.replace(destination);
+      if (mode === "signup" && !result.data.session) setSentTo(email.trim());
+      else router.replace(destination);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "We couldn't complete sign in. Please try again.");
     } finally { setBusy(false); }
   }
 
   async function google() {
-    if (!accepted) { setMessage("Please accept the Terms of Service and Privacy Policy to continue."); return; }
+    if (mode === "signup" && !accepted) { setMessage("Please accept the Terms of Service and Privacy Policy to continue."); return; }
     setBusy(true); setMessage("");
     try {
       const supabase = getSupabaseBrowserClient();
       const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: {
-        redirectTo: location.origin + "/auth/callback?next=" + encodeURIComponent(destination),
+        redirectTo: callbackUrl(),
       } });
       if (error) throw error;
     } catch (err) {
@@ -100,6 +108,15 @@ export default function SignIn() {
             <p>{mode === "signin" ? "Enter your details to continue to your wallet." : "All you need is an email. No crypto wallet required."}</p>
           </div>
 
+          {sentTo ? <div className="signin-sent">
+            <h3>Check your email</h3>
+            <p>We asked our email service to send a confirmation link to <b>{sentTo}</b>.</p>
+            <ol><li>Open the email and tap the link. It proves the address is yours.</li><li>CROP opens and signs you in. If you opened it in another browser, come back and sign in with your password.</li><li>Then connect a wallet and create your username.</li></ol>
+            <p>No email? Check spam. If you already have an account with this address, no new email is sent: sign in instead.</p>
+            <button type="button" className="signin-submit" disabled={busy} onClick={resend}>Resend email</button>
+            <button type="button" className="signin-google" onClick={() => { setSentTo(""); setMode("signin"); setMessage(""); }}>Back to sign in</button>
+            {message && <p className="signin-message" role="status">{message}</p>}
+          </div> : <>
           <div className="signin-mode" role="tablist" aria-label="Account access mode">
             <button type="button" role="tab" aria-selected={mode === "signin"} className={mode === "signin" ? "active" : ""} onClick={() => {setMode("signin");setMessage("");}}>Sign in</button>
             <button type="button" role="tab" aria-selected={mode === "signup"} className={mode === "signup" ? "active" : ""} onClick={() => {setMode("signup");setMessage("");}}>Create account</button>
@@ -124,14 +141,15 @@ export default function SignIn() {
               {mode === "signup" && <small className="signin-field-hint">Use at least 8 characters. Never reuse a wallet recovery phrase.</small>}
             </label>
 
-            <label className="signin-accept"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)}/><span>I agree to CROP’s <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</span></label>
-            <button className="signin-submit" type="submit" disabled={busy || !accepted}>{busy ? <><i className="signin-spinner"/> Securing your session…</> : mode === "signin" ? "Sign in to CROP " : "Create CROP account "}</button>
+            {mode === "signup" && <label className="signin-accept"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)}/><span>I agree to CROP’s <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</span></label>}
+            <button className="signin-submit" type="submit" disabled={busy || (mode === "signup" && !accepted)}>{busy ? <><i className="signin-spinner"/> Securing your session…</> : mode === "signin" ? "Sign in to CROP " : "Create CROP account "}</button>
           </form>
 
           <div className="signin-divider"><span>OR CONTINUE WITH</span></div>
-          <button className="signin-google" type="button" disabled={busy || !accepted} onClick={google}><b>G</b> Continue with Google</button>
+          <button className="signin-google" type="button" disabled={busy || (mode === "signup" && !accepted)} onClick={google}><b>G</b> Continue with Google</button>
           {message && <p className="signin-message" role="status">{message}</p>}
-          <p className="signin-switch">{mode === "signin" ? "New to CROP?" : "Already have an account?"} <button type="button" onClick={() => {setMode(mode === "signin" ? "signup" : "signin");setMessage("");}}>{mode === "signin" ? "Create an account" : "Sign in instead"}</button></p>
+          </>}
+          {!sentTo && <p className="signin-switch">{mode === "signin" ? "New to CROP?" : "Already have an account?"} <button type="button" onClick={() => {setMode(mode === "signin" ? "signup" : "signin");setMessage("");}}>{mode === "signin" ? "Create an account" : "Sign in instead"}</button></p>}
           <p className="signin-security">Your CROP account is separate from your blockchain wallet. Never share passwords, private keys or recovery phrases.</p>
           <Link className="signin-home" href="/">← Back to CROP website</Link>
         </section>

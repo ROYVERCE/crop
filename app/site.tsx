@@ -100,18 +100,26 @@ const copy = {
 
 type Language = keyof typeof copy;
 type Key = keyof typeof copy.en;
-type SiteContextValue = { language: Language; theme: "dark" | "light"; setLanguage: (v: Language) => void; toggleTheme: () => void; t: (key: Key) => string };
+type SiteContextValue = { language: Language; theme: "dark" | "light"; themePref: "dark" | "light" | "system"; setThemePref: (v: "dark" | "light" | "system") => void; setLanguage: (v: Language) => void; toggleTheme: () => void; t: (key: Key) => string };
 const SiteContext = createContext<SiteContextValue | null>(null);
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [themePref, setThemePref] = useState<"dark" | "light" | "system">("dark");
+  const [systemDark, setSystemDark] = useState(true);
+  const theme: "dark" | "light" = themePref === "system" ? (systemDark ? "dark" : "light") : themePref;
+  useEffect(() => {
+    const q = window.matchMedia("(prefers-color-scheme: dark)");
+    const update = () => setSystemDark(q.matches);
+    update(); q.addEventListener("change", update);
+    return () => q.removeEventListener("change", update);
+  }, []);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const savedLanguage = localStorage.getItem("crop-language");
     const savedTheme = localStorage.getItem("crop-theme");
     if (savedLanguage === "sw" || savedLanguage === "en") setLanguageState(savedLanguage);
-    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+    if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") setThemePref(savedTheme);
     setReady(true);
   }, []);
   useEffect(() => {
@@ -119,14 +127,14 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = language;
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("crop-language", language);
-    localStorage.setItem("crop-theme", theme);
-  }, [language, theme, ready]);
+    localStorage.setItem("crop-theme", themePref);
+  }, [language, theme, themePref, ready]);
   const value = useMemo(() => ({
-    language, theme,
+    language, theme, themePref, setThemePref,
     setLanguage: (v: Language) => setLanguageState(v),
-    toggleTheme: () => setTheme((v) => v === "dark" ? "light" : "dark"),
+    toggleTheme: () => setThemePref(theme === "dark" ? "light" : "dark"),
     t: (key: Key) => copy[language][key] || copy.en[key],
-  }), [language, theme]);
+  }), [language, theme, themePref]);
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }
 export function useSite() {

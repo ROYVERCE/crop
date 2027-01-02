@@ -1,18 +1,69 @@
 "use client";
 import Link from "next/link";
-import {usePathname,useRouter} from "next/navigation";
-import {useEffect,useState} from "react";
-import {getSupabaseBrowserClient} from "../auth-client";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { getSupabaseBrowserClient } from "../auth-client";
+import CropLoader from "../crop-loader";
+import { LEGAL_VERSION, legalData } from "../../lib/legal";
+import { claimReferral } from "./claim-referral";
+import AppMenu, { type MenuProfile } from "./app-menu";
+import { isLeaving, logout } from "./logout";
 import "./wallet.css";
+import "./app.css";
 
-export default function WalletLayout({children}:{children:React.ReactNode}){
- const pathname=usePathname();const router=useRouter();const [ready,setReady]=useState(false);
- useEffect(()=>{const supabase=getSupabaseBrowserClient();let active=true;
-  supabase.auth.getSession().then(({data})=>{if(!active)return;const session=data.session;if(!session||session.user.user_metadata?.accepted_legal_version!=="2026-12-30"){router.replace("/signin?next="+encodeURIComponent(pathname+window.location.search)+"&legal=required");return;}setReady(true);});
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)router.replace("/signin?next="+encodeURIComponent(pathname+window.location.search));else if(active&&session.user.user_metadata?.accepted_legal_version==="2026-12-30")setReady(true);else if(active)router.replace("/signin?next="+encodeURIComponent(pathname+window.location.search)+"&legal=required");});
-  return()=>{active=false;subscription.unsubscribe();};
- },[pathname,router]);
- if(!ready)return <div className="wallet-boot"><img src="/crop-mark.svg" width="48" height="48" alt="CROP"/><span>SECURE WALLET WORKSPACE</span><p>Checking your CROP account…</p></div>;
- const home=pathname==="/wallet";
- return <div className="wallet-standalone">{!home&&<header className="wallet-routebar"><Link href="/wallet" className="wallet-routebrand"><img src="/crop-mark.svg" width="34" height="34" alt=""/>CROP <small>WALLET</small></Link><nav aria-label="Wallet navigation"><Link href="/wallet">Overview</Link><Link href="/wallet/convert">Convert</Link><Link href="/wallet/settings">Settings</Link></nav><Link href="/wallet" className="wallet-route-back">Workspace ↗</Link></header>}<div className="wallet-route-content">{children}</div>{!home&&<nav className="wallet-mobile-nav" aria-label="Mobile wallet navigation"><Link href="/wallet">Home</Link><Link href="/wallet/convert">Convert</Link><Link href="/wallet/settings">Settings</Link></nav>}</div>;
+const DOCK = [["/wallet", "Home", "⌂"], ["/wallet?tab=send", "Send", "↗"], ["/wallet?tab=receive", "Receive", "↙"], ["/wallet/convert", "Convert", "⇄"], ["/wallet/request", "Request", "▣"]];
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname(); const router = useRouter(); const search = useSearchParams();
+  const [session, setSession] = useState<Session | null>(null);
+  const [splash, setSplash] = useState(true);
+  const [agree, setAgree] = useState(false); const [error, setError] = useState("");
+  const [profile, setProfile] = useState<MenuProfile>(null);
+  const tab = search.get("tab") || (search.get("to") ? "send" : "");
+  useEffect(() => { const t = setTimeout(() => setSplash(false), 1200); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient(); let active = true;
+    const apply = (s: Session | null) => {
+      if (!active || isLeaving()) return;
+      if (!s) { router.replace("/signin?next=" + encodeURIComponent(window.location.pathname + window.location.search)); return; }
+      setSession(s);
+    };
+    supabase.auth.getSession().then(({ data }) => apply(data.session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => apply(s));
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [router]);
+  const accepted = session?.user.user_metadata?.accepted_legal_version === LEGAL_VERSION;
+  const token = session?.access_token;
+  useEffect(() => {
+    if (!token || !accepted) return;
+    claimReferral(session!);
+    fetch("/api/profile", { headers: { Authorization: "Bearer " + token } }).then(r => r.ok ? r.json() : null).then(d => d && setProfile(d.profile)).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, accepted, pathname]);
+
+  if (splash || !session) return <CropLoader />;
+  if (!accepted) return <div className="agree"><div>
+    <img src="/crop-mark.svg" width="52" height="52" alt="CROP" />
+    <h1>One last step</h1><p>Read and accept our terms to finish setting up your account.</p>
+    <label><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I agree to CROP’s <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</span></label>
+    <button className="wallet-primary wide" disabled={!agree} onClick={async () => {
+      const { error: e } = await getSupabaseBrowserClient().auth.updateUser({ data: legalData() }); if (e) setError(e.message);
+    }}>Continue</button>
+    <button type="button" className="agree-out" onClick={() => logout()}>Sign out</button>
+    {error && <p role="alert">{error}</p>}
+  </div></div>;
+
+  const home = pathname === "/wallet" && !tab;
+  const active = (href: string) => href === pathname + (tab ? "?tab=" + tab : "");
+  return <div className="wallet-standalone">
+    {!home && <header className="app-topbar"><Link href="/wallet" aria-label="Back to home">←</Link><AppMenu profile={profile} trigger="dots" /></header>}
+    <div className="wallet-route-content">{children}</div>
+    <nav className="wallet-action-dock" aria-label="Wallet pages">{DOCK.map(([href, label, icon]) =>
+      <Link key={href} href={href} className={active(href) ? "active" : ""}><i aria-hidden="true">{icon}</i><span>{label}</span></Link>)}</nav>
+  </div>;
+}
+
+export default function WalletLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<CropLoader />}><Shell>{children}</Shell></Suspense>;
 }
