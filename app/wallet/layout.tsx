@@ -66,7 +66,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     <nav className="wallet-action-dock" aria-label="Wallet pages">{DOCK.map(([href, label, icon]) =>
       <Link key={href} href={href} className={(pending ? pending === href : active(href)) ? "active" : ""} aria-busy={pending === href}
         onClick={() => { if (!active(href)) setPending(href); }}><Icon name={icon} /><span>{label}</span></Link>)}</nav>
-    {pending && <div className="nav-progress" role="status" aria-label="Loading page" />}
   </div>;
 }
 

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import NavProgress from "./nav-progress";
 import Providers from "./providers";
 import { SiteProvider } from "./site";
 import { SiteHeader, SiteFooter } from "./site-chrome";
@@ -16,6 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" data-theme="dark"><body><SiteProvider><Providers>
+    <Suspense fallback={null}><NavProgress /></Suspense>
     <SiteHeader />
     <main>{children}</main>
     <SiteFooter />

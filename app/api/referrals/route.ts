@@ -1,3 +1,4 @@
+import {limited} from "../../../lib/rate-limit";
 import { NextResponse } from "next/server";
 import { admin } from "../../../lib/supabase/admin";
 import { canRefer, newReferralCode, REFERRAL_CODE } from "../../../lib/referral";
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
   } catch { return fail("Referrals are not available yet.", 503); }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: Request) {const blocked=limited(request,"referrals",10);if(blocked)return blocked;
   try {
     const user = await userFor(request); if (!user) return fail("Sign in first.", 401);
     const code = String((await request.json())?.code ?? "");

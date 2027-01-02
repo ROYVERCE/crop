@@ -1,3 +1,4 @@
+import {limited} from "../../../lib/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { admin } from "../../../lib/supabase/admin";
@@ -14,7 +15,7 @@ const schema=z.object({
   websiteTrap:z.string().max(500).optional().default(""),
 });
 
-export async function POST(request:Request){
+export async function POST(request:Request){const blocked=limited(request,"partners",5);if(blocked)return blocked;
   try{
     const body=await request.json();
     const parsed=schema.safeParse(body);
