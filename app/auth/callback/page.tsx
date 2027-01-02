@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "../../auth-client";
+import CropLoader from "../../crop-loader";
+import { legalData } from "../../../lib/legal";
 
 function safeNextPath(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
@@ -63,23 +65,18 @@ export default function AuthCallback() {
             });
 
         if (sessionError) {
-          setError(sessionError.message);
+          setError("We could not sign you in from this link (" + sessionError.message + "). If it was a confirmation email, your address may already be confirmed: sign in with your password.");
           return;
         }
 
         // The session is now established; remove OAuth codes and tokens from the URL.
         window.history.replaceState({}, document.title, window.location.pathname);
 
-        const { error: legalError } = await supabase.auth.updateUser({
-          data: {
-            accepted_legal_version: "2026-12-30",
-            accepted_legal_at: new Date().toISOString(),
-          },
-        });
-
-        if (legalError) {
-          setError(legalError.message);
-          return;
+        // Record acceptance only when the person ticked the box while creating the account.
+        // Anyone else is asked once inside the wallet.
+        if (query.get("agreed") === "1") {
+          const { error: legalError } = await supabase.auth.updateUser({ data: legalData() });
+          if (legalError) { setError(legalError.message); return; }
         }
 
         if (!cancelled) router.replace(next);
@@ -97,11 +94,6 @@ export default function AuthCallback() {
   }, [router]);
 
   return (
-    <div className="wl">
-      <div className="wl-card">
-        <h1>Completing sign in…</h1>
-        {error && <p className="wl-note" role="alert">{error}</p>}
-      </div>
-    </div>
+    error ? <div className="agree"><div><p role="alert">{error}</p><a className="wallet-primary" href="/signin">Go to sign in</a></div></div> : <CropLoader />
   );
 }
