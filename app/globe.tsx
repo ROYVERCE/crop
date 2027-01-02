@@ -13,7 +13,7 @@ export default function Globe(){
   import("world-atlas/countries-110m.json").then((w:any)=>{const d=w.default??w;land=feature(d,d.objects.countries);});
   const pr=geoOrthographic().translate([S/2,S/2]).clipAngle(90),path=geoPath(pr,x);
   const still=matchMedia("(prefers-reduced-motion:reduce)").matches;let t=0,last=0;
-  function draw(now:number){if(seen&&!still)t+=Math.min(now-last,50)/1000;last=now;
+  function draw(now:number){if(seen&&!still&&now-last<32){raf=requestAnimationFrame(draw);return;}if(seen&&!still)t+=Math.min(now-last,50)/1000;last=now;
    // 0-9s: Africa. 9-12s: zoom out. Then the world turns, then back.
    const u=t%30,k=Math.min(1,Math.max(0,u<24?(u-9)/3:(30-u)/6)),e=k*k*(3-2*k);
    const lon=18+(u>9?Math.sin((u-9)/21*Math.PI*2)*110:0);
@@ -24,7 +24,7 @@ export default function Globe(){
    const ends=[...Object.values(P),...(e>.3?WORLD:[])];
    ends.forEach((b,i)=>{const g=geoInterpolate(HUB,b);x.beginPath();path({type:"LineString",coordinates:[HUB,b]});
     x.strokeStyle="rgba(138,100,70,.75)";x.lineWidth=2;x.setLineDash([8,8]);x.lineDashOffset=-t*28;x.stroke();x.setLineDash([]);
-    const q=g((t/3+i*.13)%1);if(geoDistance(q,centre)<1.5){const [px,py]=pr(q)!;x.beginPath();x.arc(px,py,4,0,7);x.fillStyle="#b98a5e";x.shadowColor="#b98a5e";x.shadowBlur=12;x.fill();x.shadowBlur=0;}});
+    const q=g((t/3+i*.13)%1);if(geoDistance(q,centre)<1.5){const [px,py]=pr(q)!;x.beginPath();x.arc(px,py,4,0,7);x.fillStyle="#b98a5e";x.fill();}});
    for(const [code,at] of [["tz",HUB],...Object.entries(P)] as [string,[number,number]][]){if(geoDistance(at,centre)>1.4)continue;const [px,py]=pr(at)!,w=28-10*e;if(flags[code].complete)x.drawImage(flags[code],px-w/2,py-w*.375,w,w*.75);}
    raf=requestAnimationFrame(draw);}
   const io=new IntersectionObserver(([v])=>{seen=v.isIntersecting;cancelAnimationFrame(raf);if(seen){last=performance.now();raf=requestAnimationFrame(draw);}});io.observe(c);

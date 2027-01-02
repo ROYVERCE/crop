@@ -17,7 +17,7 @@ export default function RequestPayment() {
   const username = p?.wallet_address ? p.handle : undefined;
   const valid = !!to && /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
   function create() { setLink(`${location.origin}/wallet?${new URLSearchParams({ to: to!, amount, ...(username ? { name: username } : {}) })}`); }
-  return <div className="req"><section>
+  return <div className={link ? "req req-done" : "req"}><section>
     {link ? <>
       <PayCard username={username} address={to!} qrValue={link} link={link} amount={amount} />
       <button type="button" onClick={() => setLink("")}>New request</button>

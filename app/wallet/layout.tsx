@@ -9,19 +9,23 @@ import { LEGAL_VERSION, legalData } from "../../lib/legal";
 import { claimReferral } from "./claim-referral";
 import AppMenu, { type MenuProfile } from "./app-menu";
 import { isLeaving, logout } from "./logout";
+import Icon, { type IconName } from "../icons";
 import "./wallet.css";
 import "./app.css";
 
-const DOCK = [["/wallet", "Home", "⌂"], ["/wallet?tab=send", "Send", "↗"], ["/wallet?tab=receive", "Receive", "↙"], ["/wallet/convert", "Convert", "⇄"], ["/wallet/request", "Request", "▣"]];
+const DOCK: [string, string, IconName][] = [["/wallet", "Home", "home"], ["/wallet?tab=send", "Send", "send"], ["/wallet?tab=receive", "Receive", "receive"], ["/wallet/convert", "Convert", "convert"], ["/wallet/profile", "Profile", "profile"]];
+let splashShown = false;
 
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname(); const router = useRouter(); const search = useSearchParams();
   const [session, setSession] = useState<Session | null>(null);
-  const [splash, setSplash] = useState(true);
+  const [splash, setSplash] = useState(!splashShown);
+  const [pending, setPending] = useState("");
   const [agree, setAgree] = useState(false); const [error, setError] = useState("");
   const [profile, setProfile] = useState<MenuProfile>(null);
   const tab = search.get("tab") || (search.get("to") ? "send" : "");
-  useEffect(() => { const t = setTimeout(() => setSplash(false), 1200); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => { splashShown = true; setSplash(false); }, 600); return () => clearTimeout(t); }, []);
+  useEffect(() => setPending(""), [pathname, tab]);
   useEffect(() => {
     const supabase = getSupabaseBrowserClient(); let active = true;
     const apply = (s: Session | null) => {
@@ -60,7 +64,9 @@ function Shell({ children }: { children: React.ReactNode }) {
     {!home && <header className="app-topbar"><Link href="/wallet" aria-label="Back to home">←</Link><AppMenu profile={profile} trigger="dots" /></header>}
     <div className="wallet-route-content">{children}</div>
     <nav className="wallet-action-dock" aria-label="Wallet pages">{DOCK.map(([href, label, icon]) =>
-      <Link key={href} href={href} className={active(href) ? "active" : ""}><i aria-hidden="true">{icon}</i><span>{label}</span></Link>)}</nav>
+      <Link key={href} href={href} className={(pending ? pending === href : active(href)) ? "active" : ""} aria-busy={pending === href}
+        onClick={() => { if (!active(href)) setPending(href); }}><Icon name={icon} /><span>{label}</span></Link>)}</nav>
+    {pending && <div className="nav-progress" role="status" aria-label="Loading page" />}
   </div>;
 }
 
