@@ -10,7 +10,7 @@ import Icon, { type IconName } from "../icons";
 export type MenuProfile = { handle?: string; display_name?: string; avatar_color?: string; avatar_url?: string | null } | null;
 
 const LINKS: [string, string, IconName][] = [
-  ["/wallet/profile", "Profile", "profile"], ["/wallet/settings", "Settings", "settings"], ["/wallet/refer", "Refer a friend", "gift"],
+  ["/wallet/profile", "Profile", "profile"], ["/wallet/request", "Request payment", "request"], ["/wallet/settings", "Settings", "settings"], ["/wallet/refer", "Refer a friend", "gift"],
 ];
 
 export default function AppMenu({ profile, trigger }: { profile: MenuProfile; trigger: "avatar" | "dots" }) {

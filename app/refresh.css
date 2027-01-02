@@ -124,18 +124,6 @@ a,button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 button:active:not(:disabled),.button:active{transform:scale(.96)!important}
 .spin{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent-2);animation:crop-spin .8s linear infinite}
 
-/* Landing: cards sliding left to right */
-.slides{min-width:0;width:100%;overflow:hidden;padding:18px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.slides-track{display:flex;width:max-content;animation:slide-right 24s linear infinite}
-.slides:hover .slides-track,.slides:active .slides-track{animation-play-state:paused}
-@keyframes slide-right{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-.slide{width:210px;min-height:250px;margin-right:16px;padding:22px;border-radius:32px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;box-shadow:0 14px 30px #0003}
-.slide:nth-child(even){transform:translateY(18px)}
-.slide.cocoa{background:linear-gradient(150deg,#7b5941,#4b3527)}.slide.stone{background:linear-gradient(150deg,#d8d0c6,#b3a89c);color:#2c241d}.slide.bronze{background:linear-gradient(150deg,#b08763,#7c5a3f)}.slide.slate{background:linear-gradient(150deg,#5d5955,#34312e)}
-.slide-icon{display:grid;place-items:center;width:72px;height:72px;margin-bottom:auto;border-radius:24px;background:#ffffff2b}
-.slide h3{margin:16px 0 6px;font-size:22px}.slide p{margin:0;font-size:13px;line-height:1.55;opacity:.9}
-@media (prefers-reduced-motion:reduce){.slides{overflow-x:auto}.slides-track{animation:none}.slide[aria-hidden="true"]{display:none}}
-
 /* cTZS: coin journey. One 12s timeline shared by every part. */
 .journey-wrap{margin:0;width:100%;min-width:0;justify-self:center;max-width:440px}
 .journey-wrap figcaption{margin-top:8px;text-align:center;font-size:12px;color:var(--muted)}
@@ -162,3 +150,65 @@ button:active:not(:disabled),.button:active{transform:scale(.96)!important}
 @keyframes jr-m2{0%,65%{transform:none;opacity:0}67%{opacity:1}79%,100%{transform:translate(-33cqw,33cqh) rotate(-360deg);opacity:0}}
 @keyframes jr-m3{0%,73%{transform:none;opacity:0}75%{opacity:1}87%,100%{transform:translate(33cqw,33cqh) rotate(360deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.journey *{animation:none!important}.jr-coin{transform:scale(.42)}}
+
+/* Landing: one card at a time */
+.cards{min-width:0;width:100%;max-width:460px;justify-self:center;margin:0 auto}
+.cards-window{overflow:hidden;touch-action:pan-y}
+.cards-track{display:flex;transition:transform .7s cubic-bezier(.65,0,.2,1)}
+.cards-cell{flex:0 0 100%;min-width:0;padding:6px}
+.card-slide{position:relative;container-type:inline-size;aspect-ratio:1.586;overflow:hidden;border-radius:7cqw;color:#fff;box-shadow:0 14px 28px #0005}
+.card-slide.cocoa{background:linear-gradient(120deg,#1f1a16 35%,#7b5941)}
+.card-slide.slate{background:linear-gradient(120deg,#1d1c1b 35%,#66605a)}
+.card-slide.bronze{background:linear-gradient(120deg,#2a211a 35%,#a67f5d)}
+.card-slide.stone{background:linear-gradient(120deg,#ded6cc 35%,#b3a596);color:#2c241d}
+.card-text{position:absolute;z-index:1;left:6%;top:8%;bottom:8%;width:48%;display:flex;flex-direction:column;align-items:flex-start}
+.card-text img{border-radius:8px}
+.card-text h3{margin:auto 0 1cqw;font-size:11cqw;line-height:1;letter-spacing:-.04em}.card-text h3 i{font-style:normal;color:#c89a73}
+.card-text p{margin:0 0 3cqw;font-size:max(12px,3.4cqw);line-height:1.35;opacity:.88}
+.card-text a{background:#8a6446;color:#fff;border-radius:99px;padding:2cqw 4.5cqw;font-size:max(12px,3.4cqw);font-weight:700}
+.card-art{position:absolute;right:0;bottom:-2%;height:100%;width:52%}
+.card-art image,.card-art g,.card-art rect,.card-art ellipse,.card-art circle{transform-box:fill-box;transform-origin:center}
+.card-pills{position:absolute;right:4%;top:7%;display:grid;gap:1.5cqw;justify-items:end}
+.card-pills span{background:#fffffff0;color:#241c15;border-radius:99px;padding:1cqw 3cqw;font-size:max(10px,2.9cqw);font-weight:700}
+.card-pills span:before{content:"✓ ";color:#2f9e68}.card-pills span+span{opacity:.75}
+.cards-dots{display:flex;justify-content:center;gap:4px;margin-top:6px}
+.cards-dots button{width:24px;height:24px;padding:0;border:0;background:none;cursor:pointer}
+.cards-dots button:before{content:"";display:block;width:9px;height:9px;margin:auto;border-radius:9px;background:var(--surface-3);transition:width .3s}
+.cards-dots button[aria-current="true"]{width:40px}.cards-dots button[aria-current="true"]:before{width:30px;background:#a07c60}
+.card-slide:not(.on) *{animation-play-state:paused!important}
+.art-float{animation:art-float 3.2s ease-in-out infinite}.art-float.late{animation-delay:-1.6s}
+.art-shadow{animation:art-shadow 3.2s ease-in-out infinite}
+.art-dash{animation:art-dash 1.6s linear infinite}
+.art-ping{animation:art-ping 1.8s ease-in-out infinite}
+.art-scan{animation:art-scan 2.4s ease-in-out infinite}
+.art-orbit{transform-origin:100px 104px!important;transform-box:view-box!important;animation:crop-spin 9s linear infinite}
+.art-travel{offset-path:path("M52 140Q70 40 156 66");offset-rotate:0deg;offset-anchor:50% 50%;animation:art-travel 3s ease-in-out infinite}
+@keyframes art-float{50%{transform:translateY(-9px) rotate(-5deg)}}
+@keyframes art-shadow{50%{transform:scale(.7)}}
+@keyframes art-dash{to{stroke-dashoffset:-26}}
+@keyframes art-ping{50%{transform:scale(1.7);opacity:.5}}
+@keyframes art-scan{50%{transform:translateY(74px)}}
+@keyframes art-travel{from{offset-distance:0%}to{offset-distance:100%}}
+
+/* Feedback while things load */
+.nav-progress{position:fixed;left:0;top:0;height:3px;width:100%;z-index:2100;background:#a07c60;transform-origin:left;animation:nav-progress 6s cubic-bezier(.1,.8,.2,1) both}
+@keyframes nav-progress{from{transform:scaleX(.08)}to{transform:scaleX(.95)}}
+.leaving{position:fixed;inset:0;z-index:3000;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);color:var(--text)}
+.leaving i{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent-2);animation:crop-spin .8s linear infinite}
+a .ico,button .ico,.main-nav a{transition:transform .15s}
+a:active .ico,button:active .ico{transform:scale(1.3) rotate(-8deg)}
+.am-trigger:active,.app-topbar>a:active,.asset-row button:active,.balance-actions a:active,.wallet-sidebar>a:active{transform:scale(.92)}
+.am-panel a:active,.st-link:active,.main-nav a:active{transform:scale(.97);background:var(--surface-2)}
+
+/* 4. Centring: a long address or error must never widen a column */
+.cv,.st,.req section,.wallet-subpage{grid-template-columns:minmax(0,1fr)}
+.cv{margin-inline:auto!important;overflow-wrap:anywhere;align-content:center;min-height:calc(100dvh - 190px)}
+.cv>h1{margin:0}
+.req{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;min-height:calc(100dvh - 190px)}
+.req>section{width:100%}
+.wallet-app .balance-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wallet-subpage{margin-inline:auto}
+.wallet-subpage .wallet-subhead{text-align:center;margin-inline:auto}.wallet-subpage .wallet-subhead .eyebrow{display:none}
+.partners{margin-inline:auto;text-align:center}.partners form,.partners .needs{text-align:left}
+.agree{min-height:70dvh;display:grid;place-items:center;padding:24px;text-align:center}.agree>div{max-width:360px;display:grid;justify-items:center;gap:14px}
+.card-pills span.planned:before{content:"◷ ";color:#8a6446}
